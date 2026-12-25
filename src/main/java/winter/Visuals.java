@@ -8,7 +8,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.ActionResult;
 
 public final class Visuals {
-    public static boolean targetHud = true, jumpCircle, snowHat, trail, hitSnow, particles, killEffect;
+    public static boolean targetHud = true, jumpCircle, chinaHat, trail, hitSnow, particles, killEffect;
     private static LivingEntity lastHit;
     private static int lastHitAge;
     private static boolean wasOnGround = true;
@@ -52,11 +52,6 @@ public final class Visuals {
         }
         wasOnGround = onGround;
 
-        // шляпу видно только от третьего лица, чтобы не закрывать обзор
-        if (snowHat && !mc.options.getPerspective().isFirstPerson() && age % 4 == 0) {
-            ring(mc, p.getY() + p.getHeight() + 0.25, 0.45, 12, 0);
-            ring(mc, p.getY() + p.getHeight() + 0.45, 0.2, 6, 0);
-        }
         if (particles && age % 2 == 0) {
             for (int i = 0; i < 3; i++) {
                 mc.world.addParticle(ParticleTypes.SNOWFLAKE,

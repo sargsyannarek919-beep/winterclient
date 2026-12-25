@@ -9,7 +9,7 @@ import org.lwjgl.glfw.GLFW;
 
 public class ClickGui extends Screen {
     static final String[] NAMES = {"Fullbright", "AutoSprint", "HUD",
-            "TargetHUD", "JumpCircle", "SnowHat", "SnowTrail", "HitSnow", "Particles",
+            "TargetHUD", "JumpCircle", "ChinaHat", "SnowTrail", "HitSnow", "Particles",
             "ArmorHUD", "Keystrokes", "Ping", "ModuleList",
             "Zoom", "SmoothCamera", "ViewModel", "SwingAnimations",
             "KillEffect"};
@@ -140,7 +140,7 @@ public class ClickGui extends Screen {
             case 2 -> WinterClient.hud;
             case 3 -> Visuals.targetHud;
             case 4 -> Visuals.jumpCircle;
-            case 5 -> Visuals.snowHat;
+            case 5 -> Visuals.chinaHat;
             case 6 -> Visuals.trail;
             case 7 -> Visuals.hitSnow;
             case 8 -> Visuals.particles;
@@ -163,7 +163,7 @@ public class ClickGui extends Screen {
             case 2 -> WinterClient.hud = !WinterClient.hud;
             case 3 -> Visuals.targetHud = !Visuals.targetHud;
             case 4 -> Visuals.jumpCircle = !Visuals.jumpCircle;
-            case 5 -> Visuals.snowHat = !Visuals.snowHat;
+            case 5 -> Visuals.chinaHat = !Visuals.chinaHat;
             case 6 -> Visuals.trail = !Visuals.trail;
             case 7 -> Visuals.hitSnow = !Visuals.hitSnow;
             case 8 -> Visuals.particles = !Visuals.particles;

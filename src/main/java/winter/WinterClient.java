@@ -22,6 +22,7 @@ public class WinterClient implements ClientModInitializer {
                 "key.winterclient.gui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.winterclient"));
 
         Visuals.register();
+        ChinaHat.register();
         Commands.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
