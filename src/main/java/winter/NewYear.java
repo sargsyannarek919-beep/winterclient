@@ -58,7 +58,7 @@ public final class NewYear {
 
     public static void renderHud(DrawContext ctx, MinecraftClient mc) {
         int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
-        if (garland) drawGarland(ctx, w);
+        if (garland) drawGarland(ctx, 160, w - 110);
         if (crosshair && mc.currentScreen == null && mc.options.getPerspective().isFirstPerson()) {
             drawSnowflake(ctx, w / 2, h / 2);
         }
@@ -92,11 +92,15 @@ public final class NewYear {
     }
 
     public static void drawGarland(DrawContext ctx, int width) {
+        drawGarland(ctx, 0, width);
+    }
+
+    private static void drawGarland(DrawContext ctx, int from, int width) {
         long step = System.currentTimeMillis() / 400;
-        for (int x = 0; x < width; x += 4) {
+        for (int x = from; x < width; x += 4) {
             ctx.fill(x, wire(x), x + 4, wire(x) + 1, 0xFF1F4D33);
         }
-        for (int x = 8, i = 0; x < width; x += 18, i++) {
+        for (int x = from + 8, i = 0; x < width; x += 18, i++) {
             boolean lit = (i + step) % 3 != 0;
             int color = (lit ? 0xFF000000 : 0x60000000) | BULBS[i % BULBS.length];
             int y = wire(x) + 1;
