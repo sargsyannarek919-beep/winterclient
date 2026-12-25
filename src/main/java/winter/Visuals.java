@@ -8,7 +8,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.ActionResult;
 
 public final class Visuals {
-    public static boolean targetHud = true, jumpCircle, chinaHat, trail, hitSnow, particles, killEffect;
+    public static boolean targetHud = true, jumpCircle, chinaHat, trail, hitSnow, particles, killEffect, santaHat, halo;
     private static LivingEntity lastHit;
     private static int lastHitAge;
     private static boolean wasOnGround = true;

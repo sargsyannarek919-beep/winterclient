@@ -59,6 +59,25 @@ public class WinterMenu extends Screen {
             tree(ctx, 14 + i * 22, ground + 8 + (i % 2) * 6);
             tree(ctx, width - 14 - i * 22, ground + 8 + (i % 2) * 6);
         }
+        // салюты
+        long ms = System.currentTimeMillis();
+        int[] colors = {0xFF4B4B, 0xFFD23F, 0x4BE06A, 0x4BB8FF, 0xD66BFF};
+        for (int k = 0; k < 3; k++) {
+            long time = ms + k * 600L;
+            int n = (int) (time / 1800 % 1000);
+            float life = time % 1800 / 1800f;
+            int cx = width / 8 + (n * 173 + k * 311) % Math.max(1, width * 3 / 4);
+            int cy = height / 8 + (n * 59 + k * 41) % Math.max(1, height / 4);
+            int alpha = (int) (255 * (1 - life)) << 24;
+            for (int i = 0; i < 24; i++) {
+                double a = Math.PI * 2 * i / 24;
+                double r = (i % 2 == 0 ? 34 : 22) * Math.sqrt(life);
+                int x = cx + (int) (Math.cos(a) * r), y = cy + (int) (Math.sin(a) * r + life * life * 12);
+                if (alpha != 0) ctx.fill(x, y, x + 2, y + 2, alpha | colors[(n + k) % colors.length]);
+            }
+        }
+        NewYear.drawGarland(ctx, width);
+        NewYear.drawTree(ctx, width - width / 6, height - 14, Math.min(90, height / 3));
         // снег
         for (int i = 0; i < 100; i++) {
             int x = (int) ((i * 97 + Math.sin(t + i) * 6 + width) % Math.max(1, width));
@@ -78,8 +97,13 @@ public class WinterMenu extends Screen {
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         super.render(ctx, mx, my, delta);
-        ctx.drawCenteredTextWithShadow(textRenderer, "❄ WINTER CLIENT ❄", width / 2, height / 2 - 46, 0xFFFFFFFF);
-        ctx.drawCenteredTextWithShadow(textRenderer, "Зима в Minecraft", width / 2, height / 2 - 34, 0xFF7FD4FF);
+        // крупная поздравительная надпись
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(width / 2f, height / 2f - 62, 0);
+        ctx.getMatrices().scale(2, 2, 1);
+        ctx.drawCenteredTextWithShadow(textRenderer, "С Новым 2027 годом!", 0, 0, 0xFFFFE08A);
+        ctx.getMatrices().pop();
+        ctx.drawCenteredTextWithShadow(textRenderer, "❄ WINTER CLIENT ❄", width / 2, height / 2 - 36, 0xFF9FDCFF);
         ctx.drawCenteredTextWithShadow(textRenderer, "Не связан с Mojang", width / 2, height - 12, 0xFF9AAEC4);
     }
 

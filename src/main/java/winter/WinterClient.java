@@ -24,6 +24,7 @@ public class WinterClient implements ClientModInitializer {
         Visuals.register();
         ChinaHat.register();
         Commands.register();
+        NewYear.register();
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             // заменяем ванильное главное меню зимним
@@ -37,6 +38,7 @@ public class WinterClient implements ClientModInitializer {
             Visuals.tick(mc);
             Screenshot.tick(mc);
             Commands.tick(mc);
+            NewYear.tick(mc);
             if (autoSprint) {
                 mc.options.sprintKey.setPressed(true);
                 wasSprinting = true;
@@ -52,9 +54,10 @@ public class WinterClient implements ClientModInitializer {
             if (mc.player != null && !mc.options.hudHidden) {
                 Extras.render(ctx, mc);
                 Commands.renderGps(ctx, mc);
+                NewYear.renderHud(ctx, mc);
             }
             if (!hud || mc.player == null || mc.options.hudHidden) return;
-            ctx.drawTextWithShadow(mc.textRenderer, "❄ Winter Client", 4, 4, 0xFF9FDCFF);
+            NewYear.watermark(ctx, mc, 4, 8);
             ctx.drawTextWithShadow(mc.textRenderer, "FPS: " + mc.getCurrentFps(), 4, 16, 0xFFFFFFFF);
             ctx.drawTextWithShadow(mc.textRenderer, String.format("XYZ: %.0f %.0f %.0f",
                     mc.player.getX(), mc.player.getY(), mc.player.getZ()), 4, 28, 0xFFFFFFFF);

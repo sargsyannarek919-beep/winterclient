@@ -12,15 +12,17 @@ public class ClickGui extends Screen {
             "TargetHUD", "JumpCircle", "ChinaHat", "SnowTrail", "HitSnow", "Particles",
             "ArmorHUD", "Keystrokes", "Ping", "ModuleList",
             "Zoom", "SmoothCamera", "ViewModel", "SwingAnimations",
-            "KillEffect"};
+            "KillEffect", "SantaHat", "Halo", "Fireworks", "NightSky", "BlockOutline",
+            "Crosshair", "Garland", "Notifications"};
     // клик по заголовку меняет тему
     private static final int[] THEMES = {0xFF4E3266, 0xFF2F7FB5, 0xFFB53F55, 0xFF2F9E6B};
     private static int theme;
-    private static final String[] TITLES = {"Movement", "Visuals", "Player", "Interface"};
+    private static final String[] TITLES = {"Visuals", "World", "Player", "Interface"};
     // номера модулей из NAMES в каждой колонке
     private static final int[][] COLUMNS = {
-            {1}, {0, 4, 5, 6, 7, 8, 17}, {13, 14, 15, 16}, {2, 3, 9, 10, 11, 12}};
-    private static final int ROW = 18, GAP = 6, PANEL_H = 24 + 7 * ROW + 4;
+            {4, 5, 18, 19, 6, 7, 17}, {0, 8, 20, 21, 22}, {1, 13, 14, 15, 16}, {2, 3, 9, 10, 11, 12, 23, 24, 25}};
+    private static final int ROW = 18, GAP = 6, PANEL_H = 24 + 9 * ROW + 4;
+    private final long opened = System.currentTimeMillis();
     private String search = "";
     private final float[][] snow = new float[120][3];
     private long last = System.currentTimeMillis();
@@ -49,6 +51,9 @@ public class ClickGui extends Screen {
             ctx.fill(x, y, x + size, y + size, 0xCCFFFFFF);
         }
 
+        float left = 1 - Math.min(1, (now - opened) / 250f);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(0, left * left * 40, 0);
         int y = top();
         ctx.drawCenteredTextWithShadow(textRenderer, "❄ WINTER ❄", width / 2, y - 14, 0xFF9FDCFF);
         for (int c = 0; c < COLUMNS.length; c++) {
@@ -68,6 +73,7 @@ public class ClickGui extends Screen {
         panel(ctx, width / 2 - 70, y + PANEL_H + 6, 140, 18, 0xF01F1824);
         ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Поиск" : search + "_",
                 width / 2 - 62, y + PANEL_H + 11, search.isEmpty() ? 0xFF7F93AA : 0xFFFFFFFF);
+        ctx.getMatrices().pop();
     }
 
     @Override
@@ -152,7 +158,15 @@ public class ClickGui extends Screen {
             case 14 -> Screenshot.smoothCamera;
             case 15 -> Screenshot.viewModel;
             case 16 -> Screenshot.swingAnimations;
-            default -> Visuals.killEffect;
+            case 17 -> Visuals.killEffect;
+            case 18 -> Visuals.santaHat;
+            case 19 -> Visuals.halo;
+            case 20 -> NewYear.fireworks;
+            case 21 -> NewYear.nightSky;
+            case 22 -> NewYear.blockOutline;
+            case 23 -> NewYear.crosshair;
+            case 24 -> NewYear.garland;
+            default -> NewYear.notifications;
         };
     }
 
@@ -175,7 +189,19 @@ public class ClickGui extends Screen {
             case 14 -> Screenshot.smoothCamera = !Screenshot.smoothCamera;
             case 15 -> Screenshot.viewModel = !Screenshot.viewModel;
             case 16 -> Screenshot.swingAnimations = !Screenshot.swingAnimations;
-            default -> Visuals.killEffect = !Visuals.killEffect;
+            case 17 -> Visuals.killEffect = !Visuals.killEffect;
+            case 18 -> Visuals.santaHat = !Visuals.santaHat;
+            case 19 -> Visuals.halo = !Visuals.halo;
+            case 20 -> NewYear.fireworks = !NewYear.fireworks;
+            case 21 -> NewYear.nightSky = !NewYear.nightSky;
+            case 22 -> NewYear.blockOutline = !NewYear.blockOutline;
+            case 23 -> NewYear.crosshair = !NewYear.crosshair;
+            case 24 -> NewYear.garland = !NewYear.garland;
+            default -> NewYear.notifications = !NewYear.notifications;
         }
+        // две шляпы сразу не надеть
+        if (i == 5 && Visuals.chinaHat) Visuals.santaHat = false;
+        if (i == 18 && Visuals.santaHat) Visuals.chinaHat = false;
+        NewYear.notify(NAMES[i], enabled(i));
     }
 }
