@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "winterclient",
+  "version": "1.0.0",
+  "name": "Winter Client",
+  "environment": "client",
+  "mixins": ["winterclient.mixins.json"],
+  "entrypoints": { "client": ["winter.WinterClient"] },
+  "depends": { "minecraft": "1.21.4", "fabricloader": ">=0.16.0", "fabric-api": "*", "java": ">=21" }
+}
