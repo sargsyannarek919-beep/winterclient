@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,3 +21,9 @@ jobs:
         with:
           name: winterclient
           path: build/libs/*.jar
+      # готовый jar в Releases: скачивается напрямую, без распаковки
+      - run: |
+          cp build/libs/winterclient-1.0.0.jar winterclient.jar
+          gh release create "build-${{ github.run_number }}" winterclient.jar --title "Winter Client" --notes "Fabric 1.21.4" --target "${{ github.sha }}" --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
