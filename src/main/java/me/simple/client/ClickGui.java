@@ -163,6 +163,9 @@ public class ClickGui extends Screen {
         col.choice("Приоритет по", Aura.PRIORITIES, Aura.priority, i -> Aura.priority = i);
         col.choice("Держать цель", Aura.FOCUS, Aura.focus, i -> Aura.focus = i);
         col.choice("Отображение цели", Aura.MARKS, Aura.mark, i -> Aura.mark = i);
+        col.label("Только в прыжке");
+        col.chip("Да", Aura.onlyJump, () -> Aura.onlyJump = true);
+        col.chip("Нет", !Aura.onlyJump, () -> Aura.onlyJump = false);
         col.label("Криты");
         for (int i = 0; i < Aura.CRITS.length; i++) {
             int value = i;

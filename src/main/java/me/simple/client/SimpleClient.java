@@ -321,6 +321,8 @@ public class SimpleClient implements ClientModInitializer {
         // криты: в падении, не в воде, не на лестнице и не в полёте
         boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
                 && !player.getAbilities().flying && !player.hasStatusEffect(StatusEffects.BLINDNESS);
+        // «только в прыжке»: на земле не бьёт; при авто-прыжке ниже сначала подпрыгнет
+        if (Aura.onlyJump && Module.KILL_AURA.enabled && player.isOnGround() && Aura.crits != 2) return;
         if (Aura.crits == 0) {
             hit(mc, player, target);
             return;

@@ -16,6 +16,7 @@ final class Aura {
     static boolean players, mobs = true, animals, villagers, invisible = true, naked = true, sprintReset = true;
     static final String[] FOCUS = {"Выкл", "Держать"};
     static int focus;
+    static boolean onlyJump;
     static boolean noContainer = true, noFood;
     static int crits = 1, speed, priority, mark, profile;
     static int range = 2;
@@ -31,7 +32,7 @@ final class Aura {
     static String encode() {
         return players + "," + mobs + "," + animals + "," + villagers + "," + invisible + "," + sprintReset + ","
                 + priority + "," + crits + "," + range + "," + speed + "," + naked + "," + false + "," + mark + ","
-                + noContainer + "," + noFood + "," + focus;
+                + noContainer + "," + noFood + "," + focus + "," + onlyJump;
     }
 
     static void decode(String text) {
@@ -51,6 +52,7 @@ final class Aura {
         boolean full = a.length >= 15;
         naked = !full || Boolean.parseBoolean(a[10]);
         // в прошлых версиях вместо фокуса был только поворот камеры
+        onlyJump = a.length > 16 && Boolean.parseBoolean(a[16]);
         focus = a.length > 15 && !a[15].equals("0") ? 1 : 0;
         mark = full ? number(a[12], MARKS.length, 0) : 0;
         noContainer = !full || Boolean.parseBoolean(a[13]);
