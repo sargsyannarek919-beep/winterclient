@@ -1,5 +1,12 @@
 package me.simple.client;
 
+import me.simple.client.mixin.LivingEntityAccessor;
+import net.minecraft.client.gui.screen.DeathScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.text.Text;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -37,7 +44,15 @@ public class SimpleClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 
         HudRenderCallback.EVENT.register((ctx, counter) -> {
-            var text = MinecraftClient.getInstance().textRenderer;
+            var mc = MinecraftClient.getInstance();
+            if (mc.options.hudHidden) return;
+            if (Module.CROSSHAIR.enabled) {
+                int cx = ctx.getScaledWindowWidth() / 2, cy = ctx.getScaledWindowHeight() / 2;
+                ctx.fill(cx - 6, cy, cx + 7, cy + 1, 0xFF9A96F0);
+                ctx.fill(cx, cy - 6, cx + 1, cy + 7, 0xFF9A96F0);
+            }
+            if (!Module.MODULE_LIST.enabled) return;
+            var text = mc.textRenderer;
             int y = 4;
             for (Module m : Module.values()) {
                 if (!m.enabled) continue;
@@ -60,11 +75,13 @@ public class SimpleClient implements ClientModInitializer {
     }
 
     private void tick(MinecraftClient mc) {
+        if (mc.currentScreen instanceof TitleScreen) mc.setScreen(new MainMenu());
         var player = mc.player;
         if (player == null || mc.world == null) return;
 
         while (guiKey.wasPressed()) mc.setScreen(new ClickGui());
 
+        utilities(mc, player);
         if (Module.AUTO_TOTEM.enabled) autoTotem(mc, player);
         if (Module.KILL_AURA.enabled && mc.currentScreen == null) killAura(mc, player);
         if (Module.SPEED.enabled) speed(player);
@@ -78,9 +95,87 @@ public class SimpleClient implements ClientModInitializer {
         if (Module.AUTO_SPRINT.enabled && player.input.movementForward > 0) player.setSprinting(true);
     }
 
-    private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
+    private boolean wasJumping, eating;
+    private int ticks;
+
+    private void utilities(MinecraftClient mc, ClientPlayerEntity player) {
+        ticks++;
+        if (Module.AUTO_RESPAWN.enabled && mc.currentScreen instanceof DeathScreen) {
+            player.requestRespawn();
+            mc.setScreen(null);
+        }
+        if (Module.AUTO_LEAVE.enabled && player.isAlive() && player.getHealth() <= 6) {
+            Module.AUTO_LEAVE.enabled = false;
+            player.networkHandler.getConnection().disconnect(Text.literal("Auto Leave: мало здоровья"));
+            return;
+        }
+
+        boolean jumping = mc.options.jumpKey.isPressed() && mc.currentScreen == null;
+        if (Module.AIR_JUMP.enabled && jumping && !wasJumping && !player.isOnGround()) player.jump();
+        wasJumping = jumping;
+        if (Module.AUTO_JUMP.enabled && player.isOnGround() && player.input.movementForward > 0) player.jump();
+        if (Module.NO_JUMP_DELAY.enabled) ((LivingEntityAccessor) player).simple$setJumpingCooldown(0);
+
+        if (Module.ANTI_AFK.enabled && ticks % 200 == 0) player.swingHand(Hand.MAIN_HAND);
+        if (Module.AUTO_ARMOR.enabled && ticks % 10 == 0) autoArmor(mc, player);
+        if (Module.AIM_BOT.enabled && mc.currentScreen == null) {
+            LivingEntity target = findTarget(mc, player, 5.0);
+            if (target != null) aim(player, target);
+        }
+        if (Module.AUTO_TOOL.enabled && mc.options.attackKey.isPressed()
+                && mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            var state = mc.world.getBlockState(hit.getBlockPos());
+            int slot = player.getInventory().selectedSlot;
+            float best = player.getInventory().getStack(slot).getMiningSpeedMultiplier(state);
+            for (int i = 0; i < 9; i++) {
+                float value = player.getInventory().getStack(i).getMiningSpeedMultiplier(state);
+                if (value > best) {
+                    best = value;
+                    slot = i;
+                }
+            }
+            player.getInventory().selectedSlot = slot;
+        }
+        autoEat(mc, player);
+    }
+
+    private void autoEat(MinecraftClient mc, ClientPlayerEntity player) {
+        int slot = -1;
+        if (Module.AUTO_EAT.enabled && mc.currentScreen == null && player.getHungerManager().getFoodLevel() <= 14) {
+            for (int i = 0; i < 9; i++) {
+                if (player.getInventory().getStack(i).contains(DataComponentTypes.FOOD)) {
+                    slot = i;
+                    break;
+                }
+            }
+        }
+        if (slot >= 0) {
+            player.getInventory().selectedSlot = slot;
+            mc.options.useKey.setPressed(true);
+            eating = true;
+        } else if (eating) {
+            mc.options.useKey.setPressed(false);
+            eating = false;
+        }
+    }
+
+    private void autoArmor(MinecraftClient mc, ClientPlayerEntity player) {
+        if (mc.currentScreen != null || player.currentScreenHandler != player.playerScreenHandler) return;
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            var equip = stack.get(DataComponentTypes.EQUIPPABLE);
+            if (equip == null || stack.isOf(Items.ELYTRA)) continue;
+            if (equip.slot().getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
+            if (!player.getEquippedStack(equip.slot()).isEmpty()) continue;
+            int slot = i < 9 ? i + 36 : i;
+            mc.interactionManager.clickSlot(player.playerScreenHandler.syncId, slot, 0, SlotActionType.QUICK_MOVE, player);
+            return;
+        }
+    }
+
+    private LivingEntity findTarget(MinecraftClient mc, ClientPlayerEntity player, double range) {
         LivingEntity target = null;
-        double best = AURA_RANGE * AURA_RANGE;
+        double best = range * range;
         for (Entity e : mc.world.getEntities()) {
             if (e == player || !(e instanceof LivingEntity living) || !living.isAlive()) continue;
             boolean allowed = e instanceof Monster
@@ -92,6 +187,17 @@ public class SimpleClient implements ClientModInitializer {
                 target = living;
             }
         }
+        return target;
+    }
+
+    private void aim(ClientPlayerEntity player, LivingEntity target) {
+        Vec3d d = target.getEyePos().subtract(player.getEyePos());
+        player.setYaw((float) Math.toDegrees(Math.atan2(d.z, d.x)) - 90f);
+        player.setPitch((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+    }
+
+    private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
+        LivingEntity target = findTarget(mc, player, AURA_RANGE);
         if (target == null) return;
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
         if (player.getAttackCooldownProgress(0.5f) < 1f) return;
