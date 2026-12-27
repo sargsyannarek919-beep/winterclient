@@ -91,6 +91,13 @@ public class SimpleClient implements ClientModInitializer {
                 ctx.fill(cx, cy - size, cx + 1, cy + size + 1, 0xFF9A96F0);
             }
             Hud.atmosphere(ctx);
+            if (Module.AUTO_TOTEM.enabled && Totem.counter && mc.player != null) {
+                int totems = mc.player.getInventory().count(Items.TOTEM_OF_UNDYING);
+                ctx.drawItem(new ItemStack(Items.TOTEM_OF_UNDYING), ctx.getScaledWindowWidth() / 2 - 20,
+                        ctx.getScaledWindowHeight() / 2 + 14);
+                ctx.drawTextWithShadow(mc.textRenderer, String.valueOf(totems), ctx.getScaledWindowWidth() / 2 - 4,
+                        ctx.getScaledWindowHeight() / 2 + 22, totems == 0 ? 0xFFFF5555 : 0xFFFFFFFF);
+            }
             if (!Module.MODULE_LIST.enabled) return;
             var text = mc.textRenderer;
             // список справа сверху; ниже кнопок лаунчера
@@ -253,7 +260,7 @@ public class SimpleClient implements ClientModInitializer {
         double best = Double.MAX_VALUE;
         for (Entity e : mc.world.getEntities()) {
             if (e == player || !(e instanceof LivingEntity living) || !living.isAlive()) continue;
-            if (!wanted(living) || !player.canSee(e)) continue;
+            if (!wanted(living) || !Aura.walls && !player.canSee(e)) continue;
             double distance = player.squaredDistanceTo(e);
             if (distance > range * range) continue;
             Vec3d to = living.getEyePos().subtract(player.getEyePos()).normalize();
@@ -301,7 +308,7 @@ public class SimpleClient implements ClientModInitializer {
     private boolean locked(MinecraftClient mc, ClientPlayerEntity player) {
         LivingEntity t = lockedTarget;
         return t != null && t.isAlive() && !t.isRemoved() && t.getWorld() == mc.world && wanted(t)
-                && player.canSee(t) && player.squaredDistanceTo(t) <= Aura.range() * Aura.range();
+                && (Aura.walls || player.canSee(t)) && player.squaredDistanceTo(t) <= Aura.range() * Aura.range();
     }
 
     // подтягивает игрока к цели; присед отменяет
@@ -332,6 +339,7 @@ public class SimpleClient implements ClientModInitializer {
                 return;
             }
         }
+        if (!Aura.hitShield && Module.KILL_AURA.enabled && target.isBlocking()) return;
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
         if (player.getAttackCooldownProgress(0.5f) < 1f) return;
 
@@ -393,7 +401,7 @@ public class SimpleClient implements ClientModInitializer {
     private void autoTotem(MinecraftClient mc, ClientPlayerEntity player) {
         if (player.currentScreenHandler != player.playerScreenHandler) return;
         if (!player.playerScreenHandler.getCursorStack().isEmpty()) return;
-        if (player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return;
+        if (player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) || !Totem.needed(mc, player)) return;
         for (int i = 0; i < 36; i++) {
             if (!player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) continue;
             int slot = i < 9 ? i + 36 : i;

@@ -242,6 +242,7 @@ final class Commands {
         }
         saved.setProperty("hud", Hud.encode());
         saved.setProperty("swing", Swing.encode());
+        saved.setProperty("totem", Totem.encode());
         saved.setProperty("hudpos", HudLayout.encode());
         saved.setProperty("accounts", String.join(",", AccountScreen.recent));
         saved.setProperty("glass.color", String.valueOf(ClickGui.theme));
@@ -288,6 +289,7 @@ final class Commands {
             if (!name.isEmpty()) AccountScreen.recent.add(name);
         }
         HudLayout.decode(saved.getProperty("hudpos", ""));
+        Totem.decode(saved.getProperty("totem", ""));
         Swing.decode(saved.getProperty("swing", ""));
         Hud.applyColor();
         Hud.decode(saved.getProperty("hud", ""));

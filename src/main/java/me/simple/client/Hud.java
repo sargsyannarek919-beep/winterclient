@@ -59,9 +59,14 @@ final class Hud {
         var entry = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(p.getUuid());
         if (shown[0]) {
             HudLayout.push(ctx, 0);
-            var now = java.time.LocalTime.now();
-            chips(ctx, mc, 6, 5, "SimpleClient", mc.getCurrentFps() + " Fps",
-                    String.format("%02d:%02d:%02d", now.getHour(), now.getMinute(), now.getSecond()));
+            var server = mc.getCurrentServerEntry();
+            String top = "SimpleClient | " + mc.getSession().getUsername() + " | " + mc.getCurrentFps() + " fps | "
+                    + (entry == null ? 0 : entry.getLatency()) + " ms";
+            String bottom = server == null ? "Одиночная игра" : "Айпи: " + server.address;
+            int half = Math.max(text.getWidth(top), text.getWidth(bottom)) / 2 + 8;
+            Ui.slant(ctx, w / 2 - half, 4, half * 2, 27, accent);
+            ctx.drawCenteredTextWithShadow(text, top, w / 2, 8, 0xFFFFFFFF);
+            ctx.drawCenteredTextWithShadow(text, bottom, w / 2, 19, 0xFFB8C4D8);
             HudLayout.pop(ctx);
         }
         if (shown[1]) {
@@ -86,7 +91,7 @@ final class Hud {
         if (shown[3]) {
             HudLayout.push(ctx, 3);
             float left = p.getItemCooldownManager().getCooldownProgress(new ItemStack(Items.ENDER_PEARL), 0f);
-            if (left > 0) box(ctx, mc, "Cooldowns", List.of("Жемчуг " + (int) (left * 100) + "%"), w / 2 - 48, 6);
+            if (left > 0) box(ctx, mc, "Cooldowns", List.of("Жемчуг " + (int) (left * 100) + "%"), w / 2 - 48, 36);
             HudLayout.pop(ctx);
         }
         if (shown[4]) {
@@ -104,9 +109,8 @@ final class Hud {
         }
         if (shown[5]) {
             HudLayout.push(ctx, 5);
-            chips(ctx, mc, 6, 23, p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ(),
-                    (entry == null ? 0 : entry.getLatency()) + " ms",
-                    String.format("%.2f BPS", Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) * 20));
+            chips(ctx, mc, 6, h - 17, p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ(),
+                    String.format("%.2f bps", Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) * 20));
             HudLayout.pop(ctx);
         }
         if (shown[6]) {

@@ -43,7 +43,7 @@ public class ClickGui extends Screen {
     private int swatchY() { return top() + panelHeight() + 32; }
 
     private static boolean hasSettings(Module m) {
-        return m == Module.KILL_AURA || m == Module.INTERFACE || m == Module.SWING || m.options().length > 0;
+        return m == Module.KILL_AURA || m == Module.AUTO_TOTEM || m == Module.INTERFACE || m == Module.SWING || m.options().length > 0;
     }
 
     private boolean shown(Module m, String category) {
@@ -113,6 +113,8 @@ public class ClickGui extends Screen {
             if (!open.contains(m)) continue;
             if (m == Module.KILL_AURA) {
                 aura(col);
+            } else if (m == Module.AUTO_TOTEM) {
+                totemSettings(col);
             } else if (m == Module.SWING) {
                 swingSettings(col);
             } else if (m == Module.INTERFACE) {
@@ -128,6 +130,23 @@ public class ClickGui extends Screen {
             col.y += 3;
         }
         return col.items;
+    }
+
+    private void totemSettings(Column col) {
+        col.label("Срабатывать на");
+        col.chip("Всегда", Totem.always, () -> Totem.always = !Totem.always);
+        col.chip("Кристалл", Totem.crystal, () -> Totem.crystal = !Totem.crystal);
+        col.chip("Обсидиан", Totem.obsidian, () -> Totem.obsidian = !Totem.obsidian);
+        col.chip("Якорь", Totem.anchor, () -> Totem.anchor = !Totem.anchor);
+        col.chip("Динамит", Totem.tnt, () -> Totem.tnt = !Totem.tnt);
+        col.chip("Падение", Totem.fall, () -> Totem.fall = !Totem.fall);
+        col.endChips();
+        col.slider("Здоровье " + Totem.health, (Totem.health - 1) / 19f,
+                v -> Totem.health = 1 + (int) Math.round(v * 19));
+        col.slider("Радиус " + Totem.radius, (Totem.radius - 3) / 9f,
+                v -> Totem.radius = 3 + (int) Math.round(v * 9));
+        col.chip("Не менять шар", Totem.keepHead, () -> Totem.keepHead = !Totem.keepHead);
+        col.chip("Счётчик тотемов", Totem.counter, () -> Totem.counter = !Totem.counter);
     }
 
     private void swingSettings(Column col) {
@@ -182,6 +201,10 @@ public class ClickGui extends Screen {
         col.label("Тянуть к цели");
         col.chip("Да", Aura.pull, () -> Aura.pull = true);
         col.chip("Нет", !Aura.pull, () -> Aura.pull = false);
+        col.label("Стены и щит");
+        col.chip("Бить через стены", Aura.walls, () -> Aura.walls = !Aura.walls);
+        col.chip("Бить через щит", Aura.hitShield, () -> Aura.hitShield = !Aura.hitShield);
+        col.chip("Ломать щит", Module.SHIELD_BREAKER.enabled, () -> SimpleClient.toggle(Module.SHIELD_BREAKER));
         col.label("Только в прыжке");
         col.chip("Да", Aura.onlyJump, () -> Aura.onlyJump = true);
         col.chip("Нет", !Aura.onlyJump, () -> Aura.onlyJump = false);

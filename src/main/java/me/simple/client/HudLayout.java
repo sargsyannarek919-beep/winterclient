@@ -11,12 +11,12 @@ final class HudLayout {
     // x, y, ширина, высота
     static int[] rect(int i, int w, int h) {
         int[] r = switch (i) {
-            case 0 -> new int[] {6, 5, 190, 14};
+            case 0 -> new int[] {w / 2 - 110, 4, 220, 27};
             case 1 -> new int[] {6, 42, 96, 26};
             case 2 -> new int[] {112, 42, 96, 26};
-            case 3 -> new int[] {w / 2 - 48, 6, 96, 26};
+            case 3 -> new int[] {w / 2 - 48, 36, 96, 26};
             case 4 -> new int[] {w - 184, h - 104, 178, 70};
-            case 5 -> new int[] {6, 23, 190, 14};
+            case 5 -> new int[] {6, h - 17, 150, 14};
             case 6 -> new int[] {w / 2 + 100, h - 38, 108, 34};
             case 7 -> new int[] {w - 84, 30, 80, 60};
             case 9 -> new int[] {6, h / 2 + 4, 66, 54};

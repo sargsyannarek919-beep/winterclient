@@ -1,5 +1,6 @@
 package me.simple.client;
 
+import java.time.LocalDateTime;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
@@ -8,61 +9,65 @@ import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.text.Text;
 
 public class MainMenu extends Screen {
-    private static final String[] BUTTONS = {"Single", "Servers", "Alt mgr", "Settings", "Exit"};
     private static final String[] ICONS = {"☺", "☻", "✎", "⚙", "⏻"};
-    private static final String[] CHANGELOG = {"[+] Новое главное меню", "[+] Swing Animation", "[+] HUD: новые панели",
-            "[+] Клавиши WASD на экране", "[+] Attack Aura: ползунки дистанции", "[/] Светящийся шлейф Trails"};
-    private static final int ROW = 18;
+    private static final String[] TITLES = {"Одиночная игра", "Сетевая игра", "Аккаунты", "Настройки", "Выход"};
+    private static final String[] DAYS = {"Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота",
+            "Воскресенье"};
+    private static final String[] MONTHS = {"января", "февраля", "марта", "апреля", "мая", "июня", "июля",
+            "августа", "сентября", "октября", "ноября", "декабря"};
+    private static final int SIZE = 26, GAP = 8;
 
     public MainMenu() { super(Text.literal("Simple Client")); }
 
-    private int buttonY(int i) { return height - 12 - (BUTTONS.length - i) * ROW; }
+    private int buttonX(int i) { return (width - ICONS.length * SIZE - (ICONS.length - 1) * GAP) / 2 + i * (SIZE + GAP); }
 
     private boolean over(int i, double mx, double my) {
-        return mx >= 16 && mx < 126 && my >= buttonY(i) && my < buttonY(i) + ROW;
+        return mx >= buttonX(i) && mx < buttonX(i) + SIZE && my >= height / 2 && my < height / 2 + SIZE;
     }
 
-    // плавный фиолетовый «туман» из нескольких синусоид
-    private void nebula(DrawContext ctx) {
-        double t = System.currentTimeMillis() / 4000.0;
-        int cell = 8;
-        for (int x = 0; x < width; x += cell) {
-            for (int y = 0; y < height; y += cell) {
-                double u = x / 90.0, v = y / 70.0;
-                double a = Math.sin(u + Math.sin(v * 1.3 + t)) + Math.sin(v * 0.9 - t * 0.7 + Math.sin(u * 0.7))
-                        + Math.sin((u + v) * 1.7 + t * 0.5) * 0.5;
-                double glow = Math.max(0, Math.min(1, (a + 2.5) / 5));
-                double pink = Math.max(0, Math.sin(u * 0.8 - v * 1.1 + t * 0.9));
-                int r = (int) (15 + glow * glow * (120 + 120 * pink));
-                int g = (int) (glow * glow * 25);
-                int b = (int) (30 + glow * 215);
-                ctx.fill(x, y, x + cell, y + cell, 0xFF000000 | r << 16 | g << 8 | b);
+    // светлый фон с мягкими дугами
+    private void background(DrawContext ctx) {
+        ctx.fillGradient(0, 0, width, height, 0xFFD4D8E2, 0xFFA6A8C0);
+        double drift = Math.sin(System.currentTimeMillis() / 3000.0) * 0.015;
+        for (int x = 0; x < width; x += 2) {
+            double u = (double) x / width;
+            int first = (int) (height * (0.14 + u * u * 1.05 + drift));
+            int second = (int) (height * (0.58 + u * u * 1.6 - drift));
+            ctx.fillGradient(x, first, x + 2, first + height / 3, 0xFF8A90B8, 0xFF585870);
+            ctx.fillGradient(x, first + height / 3, x + 2, height, 0xFF585870, 0xFF8C869C);
+            ctx.fill(x, first - 1, x + 2, first + 1, 0xC0EDEAF8);
+            if (second < height) {
+                ctx.fillGradient(x, second, x + 2, second + height / 5, 0xFFD8D0E4, 0xFF5A6088);
+                ctx.fillGradient(x, second + height / 5, x + 2, height, 0xFF5A6088, 0xFF45466A);
             }
         }
     }
 
+    private void scaled(DrawContext ctx, String text, float x, float y, float scale, int color) {
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(scale, scale, 1);
+        ctx.drawCenteredTextWithShadow(textRenderer, text, 0, 0, color);
+        ctx.getMatrices().pop();
+    }
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
-        nebula(ctx);
-        String title = "§l§oSIMPLE CLIENT";
-        ctx.getMatrices().push();
-        ctx.getMatrices().translate(width / 2f, height * 0.24f, 0);
-        ctx.getMatrices().scale(3, 3, 1);
-        ctx.drawCenteredTextWithShadow(textRenderer, title, 0, 0, 0xFFFFFFFF);
-        ctx.getMatrices().pop();
-
-        ctx.drawTextWithShadow(textRenderer, "Changelog", width - 190, 8, 0xFFFFFFFF);
-        for (int i = 0; i < CHANGELOG.length; i++) {
-            ctx.drawTextWithShadow(textRenderer, CHANGELOG[i], width - 184, 20 + i * 10, 0xFFE0D8F0);
-        }
-        for (int i = 0; i < BUTTONS.length; i++) {
+        background(ctx);
+        var now = LocalDateTime.now();
+        ctx.drawCenteredTextWithShadow(textRenderer, "● Simple Client", width / 2, 5, 0xFFFFFFFF);
+        String date = DAYS[now.getDayOfWeek().getValue() - 1] + ", " + now.getDayOfMonth() + " "
+                + MONTHS[now.getMonthValue() - 1];
+        ctx.drawCenteredTextWithShadow(textRenderer, date, width / 2, 22, 0xFFFFFFFF);
+        scaled(ctx, String.format("%02d:%02d", now.getHour(), now.getMinute()), width / 2f, 34, 3.5f, 0xFFFFFFFF);
+        for (int i = 0; i < ICONS.length; i++) {
             boolean hover = over(i, mx, my);
-            int y = buttonY(i) + 4, color = hover ? 0xFFFFFFFF : 0xFFD0C4E8;
-            ctx.drawTextWithShadow(textRenderer, BUTTONS[i], 90 - textRenderer.getWidth(BUTTONS[i]) + (hover ? 4 : 0), y, color);
-            ctx.drawTextWithShadow(textRenderer, ICONS[i], 100, y, color);
+            Ui.round(ctx, buttonX(i), height / 2, SIZE, SIZE, 13, hover ? 0x90FFFFFF : 0x30FFFFFF);
+            scaled(ctx, ICONS[i], buttonX(i) + SIZE / 2f + 0.5f, height / 2f + 6, 1.7f, 0xFFFFFFFF);
+            if (hover) ctx.drawCenteredTextWithShadow(textRenderer, TITLES[i], width / 2, height / 2 + SIZE + 8, 0xFFFFFFFF);
         }
         String name = client.getSession().getUsername();
-        ctx.drawTextWithShadow(textRenderer, name, width - textRenderer.getWidth(name) - 8, height - 14, 0xFFE0D8F0);
+        ctx.drawCenteredTextWithShadow(textRenderer, name, width / 2, height - 14, 0xFFFFFFFF);
     }
 
     @Override
