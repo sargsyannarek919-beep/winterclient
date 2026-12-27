@@ -58,7 +58,7 @@ public class SimpleClient implements ClientModInitializer {
             int y = 4;
             for (Module m : Module.values()) {
                 if (!m.enabled) continue;
-                ctx.drawTextWithShadow(text, m.title, 4, y, 0x55FF55);
+                ctx.drawTextWithShadow(text, m.title, 4, y, ClickGui.COLORS[ClickGui.theme]);
                 y += 10;
             }
         });

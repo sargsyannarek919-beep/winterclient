@@ -38,6 +38,10 @@ final class Commands {
         ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handle(message.trim()));
     }
 
+    static void saveColor() {
+        save(false);
+    }
+
     static boolean isFriend(String name) {
         return FRIENDS.contains(name.toLowerCase(Locale.ROOT));
     }
@@ -205,6 +209,7 @@ final class Commands {
         if (modules) {
             for (Module m : Module.values()) saved.setProperty("module." + m.name(), String.valueOf(m.enabled));
         }
+        saved.setProperty("color", String.valueOf(ClickGui.theme));
         saved.setProperty("friends", String.join(",", FRIENDS));
         BINDS.forEach((m, key) -> saved.setProperty("bind." + m.name(), key));
         WAYS.forEach((name, p) -> saved.setProperty("way." + name, p.x + " " + p.y + " " + p.z + " " + p.dimension));
@@ -223,6 +228,11 @@ final class Commands {
             saved.load(in);
         } catch (IOException e) {
             return;
+        }
+        try {
+            ClickGui.theme = Math.floorMod(Integer.parseInt(saved.getProperty("color", "0")), ClickGui.COLORS.length);
+        } catch (NumberFormatException e) {
+            ClickGui.theme = 0;
         }
         FRIENDS.clear();
         BINDS.clear();

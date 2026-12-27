@@ -9,13 +9,19 @@ import org.lwjgl.glfw.GLFW;
 public class ClickGui extends Screen {
     private static final String[] CATEGORIES = {"Combat", "Movement", "Visuals", "Player", "Misc"};
     private static final int ROW = 17, GAP = 6, PANEL_H = 24 + 7 * ROW + 4;
+    // фиолетовый, белый, синий, красный, зелёный, розовый, оранжевый
+    static final int[] COLORS = {0xFF5B4A8F, 0xFFEDEDED, 0xFF2F6FD0, 0xFFC0394B, 0xFF2E9E62, 0xFFD0569A, 0xFFD9822B};
+    static int theme;
     private String search = "";
+
+    private int swatchX(int i) { return width / 2 - (COLORS.length * 18 - 4) / 2 + i * 18; }
+    private int swatchY() { return top() + PANEL_H + 32; }
 
     public ClickGui() { super(Text.literal("ClickGUI")); }
 
     private int colWidth() { return Math.min(104, (width - 16 - GAP * 4) / 5); }
     private int left(int c) { return (width - colWidth() * 5 - GAP * 4) / 2 + c * (colWidth() + GAP); }
-    private int top() { return Math.max(8, (height - PANEL_H - 28) / 2); }
+    private int top() { return Math.max(8, (height - PANEL_H - 48) / 2); }
 
     private boolean shown(Module m, String category) {
         return m.category.equals(category)
@@ -34,18 +40,33 @@ public class ClickGui extends Screen {
             for (Module m : Module.values()) {
                 if (!shown(m, CATEGORIES[c])) continue;
                 int by = y + 24 + row++ * ROW;
-                Ui.panel(ctx, x + 4, by, w - 8, ROW - 2, m.enabled ? 0xFF5B4A8F : 0xFF282337);
-                ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(m.title, w - 14),
-                        x + 8, by + 4, m.enabled ? 0xFFFFFFFF : 0xFFC9C4D8);
+                Ui.panel(ctx, x + 4, by, w - 8, ROW - 2, m.enabled ? COLORS[theme] : 0xFF282337);
+                // на белой теме текст включённой функции чёрный
+                int textColor = !m.enabled ? 0xFFC9C4D8 : theme == 1 ? 0xFF000000 : 0xFFFFFFFF;
+                ctx.drawText(textRenderer, textRenderer.trimToWidth(m.title, w - 14),
+                        x + 8, by + 4, textColor, false);
             }
         }
         Ui.panel(ctx, width / 2 - 70, y + PANEL_H + 8, 140, 18, 0xF01E1A2B);
         ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Поиск" : search + "_",
                 width / 2 - 62, y + PANEL_H + 13, search.isEmpty() ? 0xFF8A849C : 0xFFFFFFFF);
+        for (int i = 0; i < COLORS.length; i++) {
+            int x = swatchX(i), sy = swatchY();
+            if (i == theme) Ui.panel(ctx, x - 2, sy - 2, 18, 18, 0xFFFFFFFF);
+            Ui.panel(ctx, x, sy, 14, 14, i == theme ? COLORS[i] : COLORS[i] & 0xDDFFFFFF);
+            if (i == theme && theme == 1) ctx.fill(x + 5, sy + 5, x + 9, sy + 9, 0xFF000000);
+        }
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        for (int i = 0; i < COLORS.length; i++) {
+            if (mx >= swatchX(i) && mx < swatchX(i) + 14 && my >= swatchY() && my < swatchY() + 14) {
+                theme = i;
+                Commands.saveColor();
+                return true;
+            }
+        }
         for (int c = 0; c < CATEGORIES.length; c++) {
             int x = left(c), row = 0;
             for (Module m : Module.values()) {
