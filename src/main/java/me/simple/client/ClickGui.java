@@ -11,7 +11,7 @@ public class ClickGui extends Screen {
     private static final int ROW = 17, GAP = 6, PANEL_H = 24 + 9 * ROW + 4;
     // фиолетовый, белый, синий, красный, зелёный, розовый, оранжевый
     static final int[] COLORS = {0xFF5B4A8F, 0xFFEDEDED, 0xFF2F6FD0, 0xFFC0394B, 0xFF2E9E62, 0xFFD0569A, 0xFFD9822B};
-    static int theme;
+    static int theme = 1;
     private String search = "";
 
     private int swatchX(int i) { return width / 2 - (COLORS.length * 18 - 4) / 2 + i * 18; }
@@ -30,30 +30,31 @@ public class ClickGui extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
-        ctx.fill(0, 0, width, height, 0x50000000);
+        ctx.fill(0, 0, width, height, 0x30000000);
         int y = top(), w = colWidth();
         // крестик рядом с поиском: в углу его закрывают кнопки лаунчера
         Ui.panel(ctx, width / 2 + 76, y + PANEL_H + 8, 18, 18, 0xF0C0394B);
         ctx.drawCenteredTextWithShadow(textRenderer, "X", width / 2 + 85, y + PANEL_H + 13, 0xFFFFFFFF);
         for (int c = 0; c < CATEGORIES.length; c++) {
             int x = left(c);
-            Ui.panel(ctx, x, y, w, PANEL_H, 0xF01E1A2B);
+            Ui.round(ctx, x, y, w, PANEL_H, 11, 0x40FFFFFF);
             ctx.drawCenteredTextWithShadow(textRenderer, CATEGORIES[c], x + w / 2, y + 8, 0xFFFFFFFF);
             int row = 0;
             for (Module m : Module.values()) {
                 if (!shown(m, CATEGORIES[c])) continue;
                 int by = y + 24 + row++ * ROW;
-                Ui.panel(ctx, x + 4, by, w - 8, ROW - 2, m.enabled ? COLORS[theme] : 0xFF282337);
+                if (m.enabled) Ui.round(ctx, x + 4, by, w - 8, ROW - 2, 6, COLORS[theme] & 0x00FFFFFF | 0x90000000);
                 // на белой теме текст включённой функции чёрный
-                int textColor = !m.enabled ? 0xFFC9C4D8 : theme == 1 ? 0xFF000000 : 0xFFFFFFFF;
+                int textColor = m.enabled && theme == 1 ? 0xFF000000 : 0xFFFFFFFF;
+                // тень нужна выключенным: на светлом небе белый текст иначе не читается
                 ctx.drawText(textRenderer, textRenderer.trimToWidth(m.title, w - 14),
-                        x + 8, by + 4, textColor, false);
+                        x + 8, by + 4, textColor, !(m.enabled && theme == 1));
                 if (m == Module.KILL_AURA) ctx.drawText(textRenderer, "...", x + w - 16, by + 3, textColor, false);
             }
         }
-        Ui.panel(ctx, width / 2 - 70, y + PANEL_H + 8, 140, 18, 0xF01E1A2B);
+        Ui.round(ctx, width / 2 - 70, y + PANEL_H + 8, 140, 18, 8, 0x50FFFFFF);
         ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Поиск" : search + "_",
-                width / 2 - 62, y + PANEL_H + 13, search.isEmpty() ? 0xFF8A849C : 0xFFFFFFFF);
+                width / 2 - 62, y + PANEL_H + 13, search.isEmpty() ? 0xFFE0E0E8 : 0xFFFFFFFF);
         for (int i = 0; i < COLORS.length; i++) {
             int x = swatchX(i), sy = swatchY();
             if (i == theme) Ui.panel(ctx, x - 2, sy - 2, 18, 18, 0xFFFFFFFF);

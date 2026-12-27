@@ -224,7 +224,7 @@ final class Commands {
         if (modules) {
             for (Module m : Module.values()) saved.setProperty("module." + m.name(), String.valueOf(m.enabled));
         }
-        saved.setProperty("color", String.valueOf(ClickGui.theme));
+        saved.setProperty("glass.color", String.valueOf(ClickGui.theme));
         Aura.stored[Aura.profile] = Aura.encode();
         saved.setProperty("aura.profile", String.valueOf(Aura.profile));
         for (int i = 0; i < Aura.PROFILES.length; i++) {
@@ -250,9 +250,9 @@ final class Commands {
             return;
         }
         try {
-            ClickGui.theme = Math.floorMod(Integer.parseInt(saved.getProperty("color", "0")), ClickGui.COLORS.length);
+            ClickGui.theme = Math.floorMod(Integer.parseInt(saved.getProperty("glass.color", "1")), ClickGui.COLORS.length);
         } catch (NumberFormatException e) {
-            ClickGui.theme = 0;
+            ClickGui.theme = 1;
         }
         try {
             Aura.profile = Math.floorMod(Integer.parseInt(saved.getProperty("aura.profile", "0")), Aura.PROFILES.length);
