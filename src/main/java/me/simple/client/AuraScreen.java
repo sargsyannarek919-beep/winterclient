@@ -27,6 +27,8 @@ public class AuraScreen extends Screen {
         option(() -> "Криты: " + Aura.CRITS[Aura.crits], () -> Aura.crits = (Aura.crits + 1) % Aura.CRITS.length);
         option(() -> "Дистанция: " + Aura.range(), () -> Aura.range = (Aura.range + 1) % Aura.RANGES.length);
         option(() -> "Приоритет: " + (Aura.byHealth ? "здоровье" : "дистанция"), () -> Aura.byHealth = !Aura.byHealth);
+        option(() -> "Ударов/сек: " + (Aura.speed == 0 ? "по кулдауну" : Aura.SPEEDS[Aura.speed]),
+                () -> Aura.speed = (Aura.speed + 1) % Aura.SPEEDS.length);
         addDrawableChild(ButtonWidget.builder(Text.literal("Назад"), b -> close())
                 .dimensions(width / 2 - 60, 34 + 5 * 24 + 4, 120, 20).build());
     }

@@ -226,7 +226,7 @@ final class Commands {
         }
         saved.setProperty("color", String.valueOf(ClickGui.theme));
         saved.setProperty("aura", Aura.players + "," + Aura.mobs + "," + Aura.animals + "," + Aura.villagers + ","
-                + Aura.invisible + "," + Aura.sprintReset + "," + Aura.byHealth + "," + Aura.crits + "," + Aura.range);
+                + Aura.invisible + "," + Aura.sprintReset + "," + Aura.byHealth + "," + Aura.crits + "," + Aura.range + "," + Aura.speed);
         saved.setProperty("friends", String.join(",", FRIENDS));
         BINDS.forEach((m, key) -> saved.setProperty("bind." + m.name(), key));
         WAYS.forEach((name, p) -> saved.setProperty("way." + name, p.x + " " + p.y + " " + p.z + " " + p.dimension));
@@ -252,7 +252,7 @@ final class Commands {
             ClickGui.theme = 0;
         }
         String[] aura = saved.getProperty("aura", "").split(",");
-        if (aura.length == 9) {
+        if (aura.length >= 9) {
             Aura.players = Boolean.parseBoolean(aura[0]);
             Aura.mobs = Boolean.parseBoolean(aura[1]);
             Aura.animals = Boolean.parseBoolean(aura[2]);
@@ -263,6 +263,7 @@ final class Commands {
             try {
                 Aura.crits = Math.floorMod(Integer.parseInt(aura[7]), Aura.CRITS.length);
                 Aura.range = Math.floorMod(Integer.parseInt(aura[8]), Aura.RANGES.length);
+                if (aura.length > 9) Aura.speed = Math.floorMod(Integer.parseInt(aura[9]), Aura.SPEEDS.length);
             } catch (NumberFormatException e) {
                 // остаются значения по умолчанию
             }

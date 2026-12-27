@@ -120,7 +120,7 @@ public class SimpleClient implements ClientModInitializer {
     }
 
     private boolean wasJumping, eating;
-    private int ticks;
+    private int ticks, lastHit;
 
     private void utilities(MinecraftClient mc, ClientPlayerEntity player) {
         ticks++;
@@ -244,12 +244,18 @@ public class SimpleClient implements ClientModInitializer {
         LivingEntity target = findTarget(mc, player, Aura.range());
         if (target == null) return;
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
-        if (player.getAttackCooldownProgress(0.5f) < 1f) return;
+        if (Aura.speed == 0) {
+            if (player.getAttackCooldownProgress(0.5f) < 1f) return;
+        } else if (ticks - lastHit < 20 / Aura.SPEEDS[Aura.speed]) {
+            return;
+        }
 
         // крит возможен только в падении: не на земле, не в воде и не на лестнице
         boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
                 && !player.getAbilities().flying && !player.hasStatusEffect(StatusEffects.BLINDNESS);
-        if (Aura.crits != 0 && canCrit) {
+        // режим «с пробелом»: криты только пока зажат прыжок, иначе обычные удары
+        boolean wantCrit = Aura.crits != 0 && (Aura.crits != 3 || mc.options.jumpKey.isPressed());
+        if (wantCrit && canCrit) {
             if (player.isOnGround()) {
                 if (Aura.crits == 2) player.jump();
                 return;
@@ -257,8 +263,9 @@ public class SimpleClient implements ClientModInitializer {
             if (player.fallDistance <= 0) return;
         }
 
-        boolean resume = (Aura.sprintReset || Aura.crits != 0) && player.isSprinting();
+        boolean resume = (Aura.sprintReset || wantCrit) && player.isSprinting();
         if (resume) sprint(player, false);
+        lastHit = ticks;
         mc.interactionManager.attackEntity(player, target);
         player.swingHand(Hand.MAIN_HAND);
         if (resume) sprint(player, true);
