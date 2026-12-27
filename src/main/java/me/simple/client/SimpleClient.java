@@ -1,0 +1,144 @@
+package me.simple.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.Monster;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.Vec3d;
+import org.lwjgl.glfw.GLFW;
+
+public class SimpleClient implements ClientModInitializer {
+    private static final double AURA_RANGE = 3.0;
+    private static final double SPEED = 0.4;
+    private KeyBinding guiKey;
+
+    @Override
+    public void onInitializeClient() {
+        guiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "ClickGUI", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "Simple Client"));
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+
+        HudRenderCallback.EVENT.register((ctx, counter) -> {
+            var text = MinecraftClient.getInstance().textRenderer;
+            int y = 4;
+            for (Module m : Module.values()) {
+                if (!m.enabled) continue;
+                ctx.drawTextWithShadow(text, m.title, 4, y, 0x55FF55);
+                y += 10;
+            }
+        });
+    }
+
+    public static void toggle(Module m) {
+        m.enabled = !m.enabled;
+        var player = MinecraftClient.getInstance().player;
+        if (m.enabled || player == null) return;
+        if (m == Module.FLY) {
+            boolean creative = player.isCreative() || player.isSpectator();
+            player.getAbilities().allowFlying = creative;
+            if (!creative) player.getAbilities().flying = false;
+        }
+        if (m == Module.FULL_BRIGHT) player.removeStatusEffect(StatusEffects.NIGHT_VISION);
+    }
+
+    private void tick(MinecraftClient mc) {
+        var player = mc.player;
+        if (player == null || mc.world == null) return;
+
+        while (guiKey.wasPressed()) mc.setScreen(new ClickGui());
+
+        if (Module.AUTO_TOTEM.enabled) autoTotem(mc, player);
+        if (Module.KILL_AURA.enabled && mc.currentScreen == null) killAura(mc, player);
+        if (Module.SPEED.enabled) speed(player);
+        if (Module.FLY.enabled) player.getAbilities().allowFlying = true;
+        if (Module.NO_FALL.enabled && player.fallDistance > 2) {
+            player.networkHandler.sendPacket(new PlayerMoveC2SPacket.OnGroundOnly(true, false));
+        }
+        if (Module.FULL_BRIGHT.enabled) {
+            player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 400, 0, false, false));
+        }
+        if (Module.AUTO_SPRINT.enabled && player.input.movementForward > 0) player.setSprinting(true);
+    }
+
+    private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
+        LivingEntity target = null;
+        double best = AURA_RANGE * AURA_RANGE;
+        for (Entity e : mc.world.getEntities()) {
+            if (e == player || !(e instanceof LivingEntity living) || !living.isAlive()) continue;
+            boolean allowed = e instanceof Monster
+                    || (Module.AURA_PLAYERS.enabled && e instanceof PlayerEntity p && !p.isSpectator() && !p.isCreative());
+            if (!allowed || !player.canSee(e)) continue;
+            double distance = player.squaredDistanceTo(e);
+            if (distance <= best) {
+                best = distance;
+                target = living;
+            }
+        }
+        if (target == null) return;
+        if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
+        if (player.getAttackCooldownProgress(0.5f) < 1f) return;
+        mc.interactionManager.attackEntity(player, target);
+        player.swingHand(Hand.MAIN_HAND);
+    }
+
+    private void selectBestWeapon(ClientPlayerEntity player) {
+        int bestSlot = -1;
+        double bestDamage = 0;
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            if (!stack.isIn(ItemTags.SWORDS) && !stack.isIn(ItemTags.AXES)) continue;
+            var component = stack.get(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+            if (component == null) continue;
+            double damage = 0;
+            for (var entry : component.modifiers()) {
+                if (entry.attribute().equals(EntityAttributes.ATTACK_DAMAGE)) damage += entry.modifier().value();
+            }
+            if (damage > bestDamage) {
+                bestDamage = damage;
+                bestSlot = i;
+            }
+        }
+        if (bestSlot >= 0) player.getInventory().selectedSlot = bestSlot;
+    }
+
+    private void autoTotem(MinecraftClient mc, ClientPlayerEntity player) {
+        if (player.currentScreenHandler != player.playerScreenHandler) return;
+        if (!player.playerScreenHandler.getCursorStack().isEmpty()) return;
+        if (player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return;
+        for (int i = 0; i < 36; i++) {
+            if (!player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) continue;
+            int slot = i < 9 ? i + 36 : i;
+            mc.interactionManager.clickSlot(player.playerScreenHandler.syncId, slot, 40, SlotActionType.SWAP, player);
+            return;
+        }
+    }
+
+    private void speed(ClientPlayerEntity player) {
+        float forward = player.input.movementForward;
+        float side = player.input.movementSideways;
+        if (!player.isOnGround() || (forward == 0 && side == 0)) return;
+        double yaw = Math.toRadians(player.getYaw());
+        double x = side * Math.cos(yaw) - forward * Math.sin(yaw);
+        double z = forward * Math.cos(yaw) + side * Math.sin(yaw);
+        Vec3d dir = new Vec3d(x, 0, z).normalize().multiply(SPEED);
+        player.setVelocity(dir.x, player.getVelocity().y, dir.z);
+    }
+}
