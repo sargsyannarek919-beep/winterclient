@@ -18,7 +18,7 @@ final class Aura {
     static boolean onlyJump;
     static boolean noContainer = true, noFood;
     static int crits = 1, speed, priority, mark, profile;
-    static boolean friends;
+    static boolean friends, pull;
     // дальше reach цель только отмечается, удары идут до reach
     static float reach = 3f, extra = 0.5f;
 
@@ -33,7 +33,7 @@ final class Aura {
     static String encode() {
         return players + "," + mobs + "," + animals + "," + villagers + "," + invisible + "," + sprintReset + ","
                 + priority + "," + crits + "," + 2 + "," + speed + "," + naked + "," + false + "," + mark + ","
-                + noContainer + "," + noFood + "," + focus + "," + onlyJump + "," + reach + "," + extra + "," + friends;
+                + noContainer + "," + noFood + "," + focus + "," + onlyJump + "," + reach + "," + extra + "," + friends + "," + pull;
     }
 
     static void decode(String text) {
@@ -50,6 +50,7 @@ final class Aura {
         crits = number(a[7], CRITS.length, 1);
         reach = decimal(a, 17, 2f, 3f, 3f);
         extra = decimal(a, 18, 0f, 2f, 0.5f);
+        pull = a.length > 20 && Boolean.parseBoolean(a[20]);
         friends = a.length > 19 && Boolean.parseBoolean(a[19]);
         speed = a.length > 9 ? number(a[9], SPEEDS.length, 0) : 0;
         boolean full = a.length >= 15;

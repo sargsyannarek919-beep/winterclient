@@ -179,6 +179,9 @@ public class ClickGui extends Screen {
         col.choice("Приоритет по", Aura.PRIORITIES, Aura.priority, i -> Aura.priority = i);
         col.choice("Держать цель", Aura.FOCUS, Aura.focus, i -> Aura.focus = i);
         col.choice("Отображение цели", Aura.MARKS, Aura.mark, i -> Aura.mark = i);
+        col.label("Тянуть к цели");
+        col.chip("Да", Aura.pull, () -> Aura.pull = true);
+        col.chip("Нет", !Aura.pull, () -> Aura.pull = false);
         col.label("Только в прыжке");
         col.chip("Да", Aura.onlyJump, () -> Aura.onlyJump = true);
         col.chip("Нет", !Aura.onlyJump, () -> Aura.onlyJump = false);

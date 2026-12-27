@@ -289,6 +289,7 @@ public class SimpleClient implements ClientModInitializer {
         lockedTarget = target;
         if (target == null) return;
         auraTarget = target;
+        if (Aura.pull) pull(player, target);
         // цель дальше дистанции атаки только отмечается
         if (player.squaredDistanceTo(target) > Aura.reach * Aura.reach) return;
         if (Aura.noFood && player.isUsingItem()) return;
@@ -299,6 +300,17 @@ public class SimpleClient implements ClientModInitializer {
         LivingEntity t = lockedTarget;
         return t != null && t.isAlive() && !t.isRemoved() && t.getWorld() == mc.world && wanted(t)
                 && player.canSee(t) && player.squaredDistanceTo(t) <= Aura.range() * Aura.range();
+    }
+
+    // подтягивает игрока к цели; присед отменяет
+    private static void pull(ClientPlayerEntity player, LivingEntity target) {
+        double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
+        double distance = Math.hypot(dx, dz);
+        if (distance <= 1.8 || player.isSneaking() || player.hasVehicle()) return;
+        double speed = 0.28;
+        player.setVelocity(dx / distance * speed, player.getVelocity().y, dz / distance * speed);
+        // перепрыгнуть блок на пути
+        if (player.horizontalCollision && player.isOnGround()) player.jump();
     }
 
     private void triggerBot(MinecraftClient mc, ClientPlayerEntity player) {
