@@ -130,9 +130,7 @@ public class ClickGui extends Screen {
         col.chip("Невидимых", Aura.invisible, () -> Aura.invisible = !Aura.invisible);
         col.chip("Голых", Aura.naked, () -> Aura.naked = !Aura.naked);
         col.choice("Приоритет по", Aura.PRIORITIES, Aura.priority, i -> Aura.priority = i);
-        col.label("Наведение");
-        col.chip("Без поворота", !Aura.aim, () -> Aura.aim = false);
-        col.chip("Поворот", Aura.aim, () -> Aura.aim = true);
+        col.choice("Фокус", Aura.FOCUS, Aura.focus, i -> Aura.focus = i);
         col.choice("Отображение цели", Aura.MARKS, Aura.mark, i -> Aura.mark = i);
         col.label("Только криты");
         for (int i = 1; i < Aura.CRITS.length; i++) {

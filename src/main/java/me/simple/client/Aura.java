@@ -14,7 +14,9 @@ final class Aura {
     private static final String DEFAULTS = "false,true,false,false,true,true,0,1,2,0,true,false,0,true,false";
 
     static boolean players, mobs = true, animals, villagers, invisible = true, naked = true, sprintReset = true;
-    static boolean aim, noContainer = true, noFood;
+    static final String[] FOCUS = {"Выкл", "Свободный", "Фокус"};
+    static int focus;
+    static boolean noContainer = true, noFood;
     static int crits = 1, speed, priority, mark, profile;
     static int range = 2;
 
@@ -28,8 +30,8 @@ final class Aura {
 
     static String encode() {
         return players + "," + mobs + "," + animals + "," + villagers + "," + invisible + "," + sprintReset + ","
-                + priority + "," + crits + "," + range + "," + speed + "," + naked + "," + aim + "," + mark + ","
-                + noContainer + "," + noFood;
+                + priority + "," + crits + "," + range + "," + speed + "," + naked + "," + (focus == 2) + "," + mark + ","
+                + noContainer + "," + noFood + "," + focus;
     }
 
     static void decode(String text) {
@@ -49,7 +51,8 @@ final class Aura {
         speed = a.length > 9 ? number(a[9], SPEEDS.length, 0) : 0;
         boolean full = a.length >= 15;
         naked = !full || Boolean.parseBoolean(a[10]);
-        aim = full && Boolean.parseBoolean(a[11]);
+        // в прошлых версиях вместо фокуса был только поворот камеры
+        focus = a.length > 15 ? number(a[15], FOCUS.length, 0) : full && Boolean.parseBoolean(a[11]) ? 2 : 0;
         mark = full ? number(a[12], MARKS.length, 0) : 0;
         noContainer = !full || Boolean.parseBoolean(a[13]);
         noFood = full && Boolean.parseBoolean(a[14]);

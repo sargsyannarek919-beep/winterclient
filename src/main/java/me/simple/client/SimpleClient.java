@@ -137,6 +137,7 @@ public class SimpleClient implements ClientModInitializer {
     }
 
     static LivingEntity auraTarget;
+    private LivingEntity lockedTarget;
     private boolean wasJumping, eating;
     private int ticks, lastHit;
 
@@ -271,12 +272,21 @@ public class SimpleClient implements ClientModInitializer {
     }
 
     private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
-        LivingEntity target = findTarget(mc, player, Aura.range());
+        // «Свободный» и «Фокус» держат одну цель, пока она жива и в радиусе
+        LivingEntity target = Aura.focus != 0 && locked(mc, player) ? lockedTarget
+                : findTarget(mc, player, Aura.range());
+        lockedTarget = target;
         if (target == null) return;
         auraTarget = target;
         if (Aura.noFood && player.isUsingItem()) return;
-        if (Aura.aim) aim(player, target);
+        if (Aura.focus == 2) aim(player, target);
         attack(mc, player, target);
+    }
+
+    private boolean locked(MinecraftClient mc, ClientPlayerEntity player) {
+        LivingEntity t = lockedTarget;
+        return t != null && t.isAlive() && !t.isRemoved() && t.getWorld() == mc.world && wanted(t)
+                && player.canSee(t) && player.squaredDistanceTo(t) <= Aura.range() * Aura.range();
     }
 
     private void triggerBot(MinecraftClient mc, ClientPlayerEntity player) {
