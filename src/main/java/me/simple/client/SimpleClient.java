@@ -46,6 +46,7 @@ public class SimpleClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Effects.register();
         Commands.register();
         // кнопка в меню паузы, чтобы открыть ClickGUI без клавиатуры
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
@@ -63,6 +64,7 @@ public class SimpleClient implements ClientModInitializer {
             if (mc.options.hudHidden) return;
             if (mc.player != null && mc.world != null) {
                 Commands.render(ctx, mc);
+                Effects.hud(ctx, mc);
                 if (Module.ARROWS.enabled) Extra.arrows(ctx, mc);
             }
             if (Module.CROSSHAIR.enabled) {
@@ -168,6 +170,7 @@ public class SimpleClient implements ClientModInitializer {
         }
         autoEat(mc, player);
         Extra.tick(mc, player);
+        Effects.tick(mc);
     }
 
     private void autoEat(MinecraftClient mc, ClientPlayerEntity player) {

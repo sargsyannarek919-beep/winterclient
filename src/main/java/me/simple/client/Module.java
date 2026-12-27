@@ -8,9 +8,13 @@ public enum Module {
     AUTO_JUMP("Auto Jump", "Movement"), NO_JUMP_DELAY("No Jump Delay", "Movement"),
     NO_FALL("No Fall", "Movement"), GUI_MOVE("Gui Move", "Movement"), NO_PUSH("No Push", "Movement"), AUTO_SPRINT("Auto Sprint", "Movement"),
 
-    FULL_BRIGHT("Full Bright", "Visuals"), PLAYER_ESP("Player ESP", "Visuals"),
-    ENTITY_ESP("Entity ESP", "Visuals"), CROSSHAIR("Crosshair", "Visuals"), AMBIENCE("Ambience", "Visuals"), ARROWS("Arrows", "Visuals"),
-    FIREWORK_ESP("Firework ESP", "Visuals"), MODULE_LIST("Module List", "Visuals"),
+    FULL_BRIGHT("Full Bright", "Render"), PLAYER_ESP("Player ESP", "Render"),
+    ENTITY_ESP("Entity ESP", "Render"), CROSSHAIR("Crosshair", "Render"), AMBIENCE("Ambience", "Render"), ARROWS("Arrows", "Render"),
+    FIREWORK_ESP("Firework ESP", "Render"),
+    INTERFACE("Interface", "Render"), TARGET_HUD("Target HUD", "Render"), HIT_MARKER("HitMarker", "Render"),
+    KILL_EFFECT("Kill Effect", "Render"), CRIT_EFFECT("Crit Effect", "Render"),
+    JUMP_PARTICLES("Jump Particles", "Render"), PARTICLES("Particles", "Render"), TRAIL("Trail", "Render"),
+    CHINA_HAT("China Hat", "Render"), MODULE_LIST("Module List", "Render"),
 
     ANTI_AFK("Anti AFK", "Player"), AUTO_ARMOR("Auto Armor", "Player"), AUTO_EAT("Auto Eat", "Player"),
     AUTO_RESPAWN("Auto Respawn", "Player"), AUTO_TOOL("Auto Tool", "Player"), AUTO_GAPPLE("Auto Eat GApple", "Player"),
@@ -42,6 +46,8 @@ public enum Module {
             case CROSSHAIR -> new String[] {"Маленький", "Средний", "Большой"};
             case ARROWS -> new String[] {"Близко к прицелу", "Средне", "Далеко"};
             case AIR_PLACE -> new String[] {"Дистанция 3", "Дистанция 4", "Дистанция 5"};
+            case KILL_EFFECT, CRIT_EFFECT, JUMP_PARTICLES -> new String[] {"Мало", "Средне", "Много"};
+            case PARTICLES -> new String[] {"Снег", "Огоньки", "Сердца"};
             default -> new String[0];
         };
     }
