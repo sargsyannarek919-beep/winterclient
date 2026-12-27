@@ -39,6 +39,7 @@ public class SimpleClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Commands.register();
         guiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "ClickGUI", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "Simple Client"));
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
@@ -46,6 +47,7 @@ public class SimpleClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((ctx, counter) -> {
             var mc = MinecraftClient.getInstance();
             if (mc.options.hudHidden) return;
+            if (mc.player != null && mc.world != null) Commands.render(ctx, mc);
             if (Module.CROSSHAIR.enabled) {
                 int cx = ctx.getScaledWindowWidth() / 2, cy = ctx.getScaledWindowHeight() / 2;
                 ctx.fill(cx - 6, cy, cx + 7, cy + 1, 0xFF9A96F0);
@@ -81,6 +83,7 @@ public class SimpleClient implements ClientModInitializer {
 
         while (guiKey.wasPressed()) mc.setScreen(new ClickGui());
 
+        Commands.tickBinds(mc);
         utilities(mc, player);
         if (Module.AUTO_TOTEM.enabled) autoTotem(mc, player);
         if (Module.KILL_AURA.enabled && mc.currentScreen == null) killAura(mc, player);
@@ -181,6 +184,7 @@ public class SimpleClient implements ClientModInitializer {
             boolean allowed = e instanceof Monster
                     || (Module.AURA_PLAYERS.enabled && e instanceof PlayerEntity p && !p.isSpectator() && !p.isCreative());
             if (!allowed || !player.canSee(e)) continue;
+            if (e instanceof PlayerEntity friend && Commands.isFriend(friend.getGameProfile().getName())) continue;
             double distance = player.squaredDistanceTo(e);
             if (distance <= best) {
                 best = distance;
