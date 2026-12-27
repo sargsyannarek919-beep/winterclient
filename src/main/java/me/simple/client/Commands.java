@@ -240,6 +240,7 @@ final class Commands {
             if (m.options().length > 0) saved.setProperty("option." + m.name(), String.valueOf(m.option));
         }
         saved.setProperty("hud", Hud.encode());
+        saved.setProperty("accounts", String.join(",", AccountScreen.recent));
         saved.setProperty("glass.color", String.valueOf(ClickGui.theme));
         Aura.stored[Aura.profile] = Aura.encode();
         saved.setProperty("aura.profile", String.valueOf(Aura.profile));
@@ -279,6 +280,10 @@ final class Commands {
         // "aura" — настройки из прошлой версии, они переходят в первый профиль
         if (Aura.stored[Aura.profile] == null) Aura.stored[Aura.profile] = saved.getProperty("aura");
         if (Aura.stored[Aura.profile] != null) Aura.decode(Aura.stored[Aura.profile]);
+        AccountScreen.recent.clear();
+        for (String name : saved.getProperty("accounts", "").split(",")) {
+            if (!name.isEmpty()) AccountScreen.recent.add(name);
+        }
         Hud.applyColor();
         Hud.decode(saved.getProperty("hud", ""));
         FRIENDS.clear();
