@@ -168,7 +168,7 @@ public class SimpleClient implements ClientModInitializer {
     static LivingEntity auraTarget;
     private LivingEntity lockedTarget;
     private boolean wasJumping, eating;
-    private int ticks, lastHit;
+    private int ticks, lastHit, lastTurn, orbit = 1;
 
     private void utilities(MinecraftClient mc, ClientPlayerEntity player) {
         ticks++;
@@ -293,33 +293,40 @@ public class SimpleClient implements ClientModInitializer {
 
     private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
         // «Держать цель»: одна цель, пока она жива и в радиусе
-        LivingEntity target = Aura.focus != 0 && locked(mc, player) ? lockedTarget
+        LivingEntity target = (Aura.focus != 0 || Aura.pull) && locked(mc, player) ? lockedTarget
                 : findTarget(mc, player, Aura.range());
         lockedTarget = target;
         if (target == null) return;
         auraTarget = target;
         if (Aura.pull) pull(player, target);
         // цель дальше дистанции атаки только отмечается
-        if (player.squaredDistanceTo(target) > Aura.reach * Aura.reach) return;
+        if (target.getBoundingBox().squaredMagnitude(player.getEyePos()) > Aura.reach * Aura.reach) return;
         if (Aura.noFood && player.isUsingItem()) return;
-                attack(mc, player, target);
+        attack(mc, player, target);
     }
 
     private boolean locked(MinecraftClient mc, ClientPlayerEntity player) {
         LivingEntity t = lockedTarget;
         return t != null && t.isAlive() && !t.isRemoved() && t.getWorld() == mc.world && wanted(t)
-                && (Aura.walls || player.canSee(t)) && player.squaredDistanceTo(t) <= Aura.range() * Aura.range();
+                && (Aura.walls || player.canSee(t))
+                && player.squaredDistanceTo(t) <= MathHelper.square(Aura.range() + (Aura.pull ? 3 : 0));
     }
 
-    // подтягивает игрока к цели; присед отменяет
-    private static void pull(ClientPlayerEntity player, LivingEntity target) {
+    // кружит вокруг цели на расстоянии удара; присед отменяет
+    private void pull(ClientPlayerEntity player, LivingEntity target) {
         double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
         double distance = Math.hypot(dx, dz);
-        if (distance <= 1.8 || player.isSneaking() || player.hasVehicle()) return;
-        double speed = 0.28;
-        player.setVelocity(dx / distance * speed, player.getVelocity().y, dz / distance * speed);
-        // перепрыгнуть блок на пути
-        if (player.horizontalCollision && player.isOnGround()) player.jump();
+        if (distance < 0.1 || player.isSneaking() || player.hasVehicle()) return;
+        double ux = dx / distance, uz = dz / distance;
+        // упёрся в стену: прыгаем и кружим в другую сторону
+        if (player.horizontalCollision && ticks - lastTurn > 10) {
+            lastTurn = ticks;
+            orbit = -orbit;
+            if (player.isOnGround()) player.jump();
+        }
+        double toward = MathHelper.clamp((distance - 2.2) * 0.35, -0.12, 0.2);
+        double around = 0.14 * orbit;
+        player.setVelocity(ux * toward - uz * around, player.getVelocity().y, uz * toward + ux * around);
     }
 
     private void triggerBot(MinecraftClient mc, ClientPlayerEntity player) {
@@ -341,7 +348,7 @@ public class SimpleClient implements ClientModInitializer {
         }
         if (!Aura.hitShield && Module.KILL_AURA.enabled && target.isBlocking()) return;
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
-        if (player.getAttackCooldownProgress(0.5f) < 1f) return;
+        float cooldown = player.getAttackCooldownProgress(0.5f);
 
         // криты: в падении, не в воде, не на лестнице и не в полёте
         boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
@@ -349,15 +356,17 @@ public class SimpleClient implements ClientModInitializer {
         // «только в прыжке»: на земле не бьёт; при авто-прыжке ниже сначала подпрыгнет
         if (Aura.onlyJump && Module.KILL_AURA.enabled && player.isOnGround() && Aura.crits != 2) return;
         if (Aura.crits == 0) {
+            if (cooldown < 0.95f) return;
             hit(mc, player, target);
             return;
         }
         if (!canCrit || Aura.crits == 3 && !mc.options.jumpKey.isPressed()) return;
         if (player.isOnGround()) {
-            if (Aura.crits == 2) player.jump();
+            // прыгаем заранее, чтобы перезарядка успела к моменту падения
+            if (Aura.crits == 2 && cooldown >= 0.55f) player.jump();
             return;
         }
-        if (player.fallDistance <= 0) return;
+        if (player.fallDistance <= 0 || cooldown < 0.93f) return;
 
         // со спринтом сервер не засчитывает крит
         boolean resume = player.isSprinting();
