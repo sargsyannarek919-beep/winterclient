@@ -152,6 +152,7 @@ public class SimpleClient implements ClientModInitializer {
         auraTarget = null;
         if (Module.KILL_AURA.enabled && (mc.currentScreen == null
                 || !Aura.noContainer && mc.currentScreen instanceof HandledScreen<?>)) killAura(mc, player);
+        if (Module.AIM.enabled && auraTarget != null && mc.currentScreen == null) aim(player, auraTarget);
         if (Module.SPEED.enabled) speed(player);
         if (Module.FLY.enabled) {
             player.getAbilities().allowFlying = true;
@@ -312,6 +313,21 @@ public class SimpleClient implements ClientModInitializer {
         return t != null && t.isAlive() && !t.isRemoved() && t.getWorld() == mc.world && wanted(t)
                 && (Aura.walls || player.canSee(t))
                 && player.squaredDistanceTo(t) <= MathHelper.square(Aura.range() + (Aura.pull ? 3 : 0));
+    }
+
+    static float aimSpeed = 0.4f;
+
+    // обычная наводка: камера видимо и плавно поворачивается на цель ауры
+    private static void aim(ClientPlayerEntity player, LivingEntity target) {
+        double y = Module.AIM.option == 0 ? target.getEyeY() : target.getY() + target.getHeight() / 2;
+        double dx = target.getX() - player.getX(), dy = y - player.getEyeY(), dz = target.getZ() - player.getZ();
+        float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90f;
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+        // за тик поворот не больше чем на 3..45 градусов
+        float step = 3f + aimSpeed * 42f;
+        player.setYaw(player.getYaw() + MathHelper.clamp(MathHelper.wrapDegrees(yaw - player.getYaw()), -step, step));
+        player.setPitch(MathHelper.clamp(
+                player.getPitch() + MathHelper.clamp(pitch - player.getPitch(), -step, step), -90f, 90f));
     }
 
     // кружит вокруг цели на расстоянии удара; присед отменяет

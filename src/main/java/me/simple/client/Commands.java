@@ -271,6 +271,7 @@ final class Commands {
             if (m.options().length > 0) saved.setProperty("option." + m.name(), String.valueOf(m.option));
         }
         saved.setProperty("hud", Hud.encode());
+        saved.setProperty("aim.speed", String.valueOf(SimpleClient.aimSpeed));
         saved.setProperty("swing", Swing.encode());
         saved.setProperty("totem", Totem.encode());
         saved.setProperty("hudpos", HudLayout.encode());
@@ -319,6 +320,11 @@ final class Commands {
         // "aura" — настройки из прошлой версии, они переходят в первый профиль
         if (Aura.stored[Aura.profile] == null) Aura.stored[Aura.profile] = saved.getProperty("aura");
         if (Aura.stored[Aura.profile] != null) Aura.decode(Aura.stored[Aura.profile]);
+        try {
+            SimpleClient.aimSpeed = Math.max(0, Math.min(1, Float.parseFloat(saved.getProperty("aim.speed", "0.4"))));
+        } catch (NumberFormatException e) {
+            SimpleClient.aimSpeed = 0.4f;
+        }
         AccountScreen.recent.clear();
         for (String name : saved.getProperty("accounts", "").split(",")) {
             if (!name.isEmpty()) AccountScreen.recent.add(name);

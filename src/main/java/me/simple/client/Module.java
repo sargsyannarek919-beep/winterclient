@@ -1,7 +1,7 @@
 package me.simple.client;
 
 public enum Module {
-    KILL_AURA("Attack Aura", "Combat"),
+    KILL_AURA("Attack Aura", "Combat"), AIM("Наводка", "Combat"),
     AUTO_TOTEM("Auto Totem", "Combat"), AUTO_SWAP("Auto Swap", "Combat"),
     TRIGGER_BOT("Trigger Bot", "Combat"), SHIELD_BREAKER("Shield Breaker", "Combat"),
     AUTO_POTION("Auto Potion", "Combat"), QUICK_PEARL("Quick Pearl", "Combat"),
@@ -40,6 +40,7 @@ public enum Module {
 
     String[] options() {
         return switch (this) {
+            case AIM -> new String[] {"Голова", "Тело"};
             case SPEED -> new String[] {"Минимум", "Средняя", "Максимум"};
             case FLY -> new String[] {"Минимум", "Средняя", "Максимум"};
             case AUTO_LEAVE -> new String[] {"При 2 сердцах", "При 3 сердцах", "При 5 сердцах"};

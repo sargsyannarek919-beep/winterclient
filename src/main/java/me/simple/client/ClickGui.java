@@ -128,6 +128,10 @@ public class ClickGui extends Screen {
                 interfaceSettings(col);
             } else {
                 col.choice("Режим", m.options(), m.option, i -> m.option = i);
+                if (m == Module.AIM) {
+                    col.endChips();
+                    col.slider("Скорость поворота", SimpleClient.aimSpeed, v -> SimpleClient.aimSpeed = (float) v);
+                }
                 if (m == Module.AMBIENCE) {
                     col.slider("Тонировка", Hud.tint, v -> Hud.tint = (float) v);
                     col.slider("Виньетка", Hud.vignette, v -> Hud.vignette = (float) v);
