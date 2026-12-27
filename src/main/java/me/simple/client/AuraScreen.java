@@ -18,6 +18,12 @@ public class AuraScreen extends Screen {
     @Override
     protected void init() {
         index = 0;
+        addDrawableChild(ButtonWidget.builder(Text.literal("Профиль: §d" + Aura.PROFILES[Aura.profile]), b -> {
+            Aura.next();
+            Commands.saveSettings();
+            clearAndInit();
+        }).dimensions(width / 2 - 154, 34, 308, 20).build());
+        index = 2;
         option(() -> "Игроки: " + yes(Aura.players), () -> Aura.players = !Aura.players);
         option(() -> "Мобы: " + yes(Aura.mobs), () -> Aura.mobs = !Aura.mobs);
         option(() -> "Животные: " + yes(Aura.animals), () -> Aura.animals = !Aura.animals);
@@ -30,7 +36,7 @@ public class AuraScreen extends Screen {
         option(() -> "Ударов/сек: " + (Aura.speed == 0 ? "по кулдауну" : Aura.SPEEDS[Aura.speed]),
                 () -> Aura.speed = (Aura.speed + 1) % Aura.SPEEDS.length);
         addDrawableChild(ButtonWidget.builder(Text.literal("Назад"), b -> close())
-                .dimensions(width / 2 - 60, 34 + 5 * 24 + 4, 120, 20).build());
+                .dimensions(width / 2 - 60, 34 + 6 * 24 + 4, 120, 20).build());
     }
 
     private static String yes(boolean value) { return value ? "§aда" : "§7нет"; }
