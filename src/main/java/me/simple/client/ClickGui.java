@@ -8,7 +8,7 @@ import org.lwjgl.glfw.GLFW;
 
 public class ClickGui extends Screen {
     private static final String[] CATEGORIES = {"Combat", "Movement", "Visuals", "Player", "Misc"};
-    private static final int ROW = 17, GAP = 6, PANEL_H = 24 + 7 * ROW + 4;
+    private static final int ROW = 17, GAP = 6, PANEL_H = 24 + 9 * ROW + 4;
     // фиолетовый, белый, синий, красный, зелёный, розовый, оранжевый
     static final int[] COLORS = {0xFF5B4A8F, 0xFFEDEDED, 0xFF2F6FD0, 0xFFC0394B, 0xFF2E9E62, 0xFFD0569A, 0xFFD9822B};
     static int theme;

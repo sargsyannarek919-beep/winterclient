@@ -6,15 +6,17 @@ public enum Module {
 
     SPEED("Speed", "Movement"), FLY("Flight", "Movement"), AIR_JUMP("Air Jump", "Movement"),
     AUTO_JUMP("Auto Jump", "Movement"), NO_JUMP_DELAY("No Jump Delay", "Movement"),
-    NO_FALL("No Fall", "Movement"), AUTO_SPRINT("Auto Sprint", "Movement"),
+    NO_FALL("No Fall", "Movement"), GUI_MOVE("Gui Move", "Movement"), NO_PUSH("No Push", "Movement"), AUTO_SPRINT("Auto Sprint", "Movement"),
 
     FULL_BRIGHT("Full Bright", "Visuals"), PLAYER_ESP("Player ESP", "Visuals"),
-    ENTITY_ESP("Entity ESP", "Visuals"), CROSSHAIR("Crosshair", "Visuals"), MODULE_LIST("Module List", "Visuals"),
+    ENTITY_ESP("Entity ESP", "Visuals"), CROSSHAIR("Crosshair", "Visuals"), AMBIENCE("Ambience", "Visuals"), ARROWS("Arrows", "Visuals"),
+    FIREWORK_ESP("Firework ESP", "Visuals"), MODULE_LIST("Module List", "Visuals"),
 
     ANTI_AFK("Anti AFK", "Player"), AUTO_ARMOR("Auto Armor", "Player"), AUTO_EAT("Auto Eat", "Player"),
-    AUTO_RESPAWN("Auto Respawn", "Player"), AUTO_TOOL("Auto Tool", "Player"),
+    AUTO_RESPAWN("Auto Respawn", "Player"), AUTO_TOOL("Auto Tool", "Player"), AUTO_GAPPLE("Auto Eat GApple", "Player"),
+    AUTO_FISH("Auto Fish", "Player"),
 
-    AUTO_LEAVE("Auto Leave", "Misc");
+    AUTO_LEAVE("Auto Leave", "Misc"), CLICK_FRIEND("Click Friend", "Misc"), AIR_PLACE("Air Place", "Misc");
 
     public final String title;
     public final String category;

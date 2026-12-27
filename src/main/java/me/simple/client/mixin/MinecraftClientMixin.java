@@ -4,6 +4,7 @@ import me.simple.client.Module;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,6 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MinecraftClient.class)
 public class MinecraftClientMixin {
+    @Inject(method = "hasOutline", at = @At("HEAD"), cancellable = true)
+    private void simple$fireworks(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (Module.FIREWORK_ESP.enabled && entity instanceof FireworkRocketEntity) cir.setReturnValue(true);
+    }
+
     @Inject(method = "getWindowTitle", at = @At("HEAD"), cancellable = true)
     private void simple$title(CallbackInfoReturnable<String> cir) {
         cir.setReturnValue("Simple Client 1.21.4");

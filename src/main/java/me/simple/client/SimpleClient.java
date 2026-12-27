@@ -60,7 +60,10 @@ public class SimpleClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((ctx, counter) -> {
             var mc = MinecraftClient.getInstance();
             if (mc.options.hudHidden) return;
-            if (mc.player != null && mc.world != null) Commands.render(ctx, mc);
+            if (mc.player != null && mc.world != null) {
+                Commands.render(ctx, mc);
+                if (Module.ARROWS.enabled) Extra.arrows(ctx, mc);
+            }
             if (Module.CROSSHAIR.enabled) {
                 int cx = ctx.getScaledWindowWidth() / 2, cy = ctx.getScaledWindowHeight() / 2;
                 ctx.fill(cx - 6, cy, cx + 7, cy + 1, 0xFF9A96F0);
@@ -158,11 +161,21 @@ public class SimpleClient implements ClientModInitializer {
             player.getInventory().selectedSlot = slot;
         }
         autoEat(mc, player);
+        Extra.tick(mc, player);
     }
 
     private void autoEat(MinecraftClient mc, ClientPlayerEntity player) {
         int slot = -1;
-        if (Module.AUTO_EAT.enabled && mc.currentScreen == null && player.getHungerManager().getFoodLevel() <= 14) {
+        if (Module.AUTO_GAPPLE.enabled && mc.currentScreen == null && player.getHealth() <= 10) {
+            for (int i = 0; i < 9; i++) {
+                ItemStack stack = player.getInventory().getStack(i);
+                if (stack.isOf(Items.GOLDEN_APPLE) || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)) {
+                    slot = i;
+                    break;
+                }
+            }
+        }
+        if (slot < 0 && Module.AUTO_EAT.enabled && mc.currentScreen == null && player.getHungerManager().getFoodLevel() <= 14) {
             for (int i = 0; i < 9; i++) {
                 if (player.getInventory().getStack(i).contains(DataComponentTypes.FOOD)) {
                     slot = i;

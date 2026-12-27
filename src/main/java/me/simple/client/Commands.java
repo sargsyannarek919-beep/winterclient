@@ -40,6 +40,14 @@ final class Commands {
         ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handle(message.trim()));
     }
 
+    static void toggleFriend(String name) {
+        String key = name.toLowerCase(Locale.ROOT);
+        boolean added = !FRIENDS.remove(key);
+        if (added) FRIENDS.add(key);
+        save(false);
+        say((added ? "Добавлен друг: " : "Удалён из друзей: ") + name);
+    }
+
     static void saveSettings() {
         save(false);
     }
