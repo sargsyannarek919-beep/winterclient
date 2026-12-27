@@ -27,27 +27,31 @@ public class MainMenu extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
-        ctx.fillGradient(0, 0, width, height, 0xFF15141F, 0xFF050508);
+        ctx.fillGradient(0, 0, width, height, 0xFF141414, 0xFF000000);
         ctx.drawTextWithShadow(textRenderer, "S I M P L E   C L I E N T", 24, 16, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(textRenderer, "Fabric · 1.21.4", 24, 28, 0xFF7F78C8);
+        ctx.drawTextWithShadow(textRenderer, "Fabric · 1.21.4", 24, 28, 0xFF8A8A8A);
 
-        big(ctx, "SIMPLE", 24, height / 2 - 34, 0xFFF0F0FF);
-        big(ctx, "CLIENT", 24, height / 2 - 6, 0xFF8F93F0);
-        ctx.drawTextWithShadow(textRenderer, "Твой клиент. Твой стиль.", 24, height / 2 + 26, 0xFFB0B0BC);
+        int card = Math.min(90, height / 3), cardY = height / 2 - card / 2, textX = 36 + card;
+        Ui.panel(ctx, 24, cardY, card, card, 0xFFFFFFFF);
+        Ui.panel(ctx, 26, cardY + 2, card - 4, card - 4, 0xFF000000);
+        big(ctx, "SP", 24 + card / 2 - textRenderer.getWidth("SP") * 3 / 2, height / 2 - 12, 0xFFFFFFFF);
+        big(ctx, "SIMPLE", textX, height / 2 - 30, 0xFFFFFFFF);
+        big(ctx, "CLIENT", textX, height / 2 - 2, 0xFF9A9A9A);
+        ctx.drawTextWithShadow(textRenderer, "Твой клиент. Твой стиль.", textX, height / 2 + 28, 0xFFB8B8B8);
 
         for (int i = 0; i < BUTTONS.length; i++) {
             int x = buttonX(), y = buttonY(i), w = buttonWidth();
             boolean hover = over(i, mx, my);
-            Ui.panel(ctx, x, y, w, H, hover ? 0xFF7A78B8 : 0xFF1C1B24);
-            ctx.drawTextWithShadow(textRenderer, BUTTONS[i][0], x + 14, y + 8, 0xFFFFFFFF);
-            ctx.drawTextWithShadow(textRenderer, BUTTONS[i][1], x + 14, y + 20, hover ? 0xFFE4E4F4 : 0xFF77757F);
-            ctx.drawTextWithShadow(textRenderer, ">", x + w - 16, y + 13, 0xFFFFFFFF);
+            Ui.panel(ctx, x, y, w, H, hover ? 0xFFEDEDED : 0xFF181818);
+            ctx.drawText(textRenderer, BUTTONS[i][0], x + 14, y + 8, hover ? 0xFF000000 : 0xFFFFFFFF, false);
+            ctx.drawText(textRenderer, BUTTONS[i][1], x + 14, y + 20, hover ? 0xFF333333 : 0xFF777777, false);
+            ctx.drawText(textRenderer, ">", x + w - 16, y + 13, hover ? 0xFF000000 : 0xFFFFFFFF, false);
         }
 
-        Ui.panel(ctx, 24, height - 52, 160, 36, 0xFF1C1B24);
-        Ui.panel(ctx, 30, height - 46, 24, 24, 0xFF9A96F0);
+        Ui.panel(ctx, 24, height - 52, 160, 36, 0xFF181818);
+        Ui.panel(ctx, 30, height - 46, 24, 24, 0xFFFFFFFF);
         String name = client.getSession().getUsername();
-        ctx.drawCenteredTextWithShadow(textRenderer, name.substring(0, Math.min(1, name.length())), 42, height - 38, 0xFFFFFFFF);
+        ctx.drawText(textRenderer, name.substring(0, Math.min(1, name.length())), 39, height - 38, 0xFF000000, false);
         ctx.drawTextWithShadow(textRenderer, name, 62, height - 38, 0xFFFFFFFF);
     }
 

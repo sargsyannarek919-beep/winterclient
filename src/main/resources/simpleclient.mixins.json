@@ -2,6 +2,6 @@
   "required": true,
   "package": "me.simple.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["MinecraftClientMixin", "LivingEntityAccessor"],
+  "client": ["MinecraftClientMixin", "LivingEntityAccessor", "SplashOverlayMixin"],
   "injectors": { "defaultRequire": 1 }
 }

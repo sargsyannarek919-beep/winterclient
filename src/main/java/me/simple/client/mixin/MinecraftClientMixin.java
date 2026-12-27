@@ -12,6 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MinecraftClient.class)
 public class MinecraftClientMixin {
+    @Inject(method = "getWindowTitle", at = @At("HEAD"), cancellable = true)
+    private void simple$title(CallbackInfoReturnable<String> cir) {
+        cir.setReturnValue("Simple Client 1.21.4");
+    }
+
     @Inject(method = "hasOutline", at = @At("HEAD"), cancellable = true)
     private void outlinePlayers(Entity entity, CallbackInfoReturnable<Boolean> cir) {
         if (Module.PLAYER_ESP.enabled && entity instanceof PlayerEntity) cir.setReturnValue(true);
