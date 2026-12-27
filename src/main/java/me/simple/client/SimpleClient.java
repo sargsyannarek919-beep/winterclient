@@ -8,6 +8,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
@@ -112,7 +114,9 @@ public class SimpleClient implements ClientModInitializer {
         Commands.tickBinds(mc);
         utilities(mc, player);
         if (Module.AUTO_TOTEM.enabled) autoTotem(mc, player);
-        if (Module.KILL_AURA.enabled && mc.currentScreen == null) killAura(mc, player);
+        auraTarget = null;
+        if (Module.KILL_AURA.enabled && (mc.currentScreen == null
+                || !Aura.noContainer && mc.currentScreen instanceof HandledScreen<?>)) killAura(mc, player);
         if (Module.SPEED.enabled) speed(player);
         if (Module.FLY.enabled) {
             player.getAbilities().allowFlying = true;
@@ -127,6 +131,7 @@ public class SimpleClient implements ClientModInitializer {
         if (Module.AUTO_SPRINT.enabled && player.input.movementForward > 0) player.setSprinting(true);
     }
 
+    static LivingEntity auraTarget;
     private boolean wasJumping, eating;
     private int ticks, lastHit;
 
@@ -224,7 +229,15 @@ public class SimpleClient implements ClientModInitializer {
             if (!wanted(living) || !player.canSee(e)) continue;
             double distance = player.squaredDistanceTo(e);
             if (distance > range * range) continue;
-            double score = Aura.byHealth ? living.getHealth() : distance;
+            Vec3d to = living.getEyePos().subtract(player.getEyePos()).normalize();
+            double angle = Math.toDegrees(Math.acos(MathHelper.clamp(to.dotProduct(player.getRotationVec(1f)), -1, 1)));
+            double score = switch (Aura.priority) {
+                case 1 -> living.getHealth();
+                case 2 -> living.getArmor();
+                case 3 -> angle;
+                case 4 -> Math.sqrt(distance) / range + living.getHealth() / 20 + living.getArmor() / 20.0 + angle / 180;
+                default -> distance;
+            };
             if (score < best) {
                 best = score;
                 target = living;
@@ -236,7 +249,7 @@ public class SimpleClient implements ClientModInitializer {
     private static boolean wanted(LivingEntity e) {
         if (e.isInvisible() && !Aura.invisible) return false;
         if (e instanceof PlayerEntity p) {
-            return Aura.players && !p.isSpectator() && !p.isCreative() && !Commands.isFriend(p.getGameProfile().getName());
+            return Aura.players && (Aura.naked || p.getArmor() > 0) && !p.isSpectator() && !p.isCreative() && !Commands.isFriend(p.getGameProfile().getName());
         }
         if (e instanceof Monster) return Aura.mobs;
         if (e instanceof MerchantEntity) return Aura.villagers;
@@ -252,6 +265,9 @@ public class SimpleClient implements ClientModInitializer {
     private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
         LivingEntity target = findTarget(mc, player, Aura.range());
         if (target == null) return;
+        auraTarget = target;
+        if (Aura.noFood && player.isUsingItem()) return;
+        if (Aura.aim) aim(player, target);
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
         if (Aura.speed == 0) {
             if (player.getAttackCooldownProgress(0.5f) < 1f) return;

@@ -35,6 +35,44 @@ final class Effects {
             return ActionResult.PASS;
         });
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            var target = SimpleClient.auraTarget;
+            if (!Module.KILL_AURA.enabled || target == null || !target.isAlive() || Aura.mark == 3
+                    || context.consumers() == null) return;
+            float delta = context.tickCounter().getTickDelta(false);
+            Vec3d pos = target.getLerpedPos(delta).subtract(context.camera().getPos());
+            var matrices = context.matrixStack();
+            matrices.push();
+            matrices.translate(pos.x, pos.y, pos.z);
+            Matrix4f m = matrices.peek().getPositionMatrix();
+            VertexConsumer out = context.consumers().getBuffer(RenderLayer.getDebugQuads());
+            int color = ClickGui.COLORS[ClickGui.theme] | 0xFF000000;
+            double time = System.currentTimeMillis() / 400.0;
+            float height = target.getHeight(), radius = target.getWidth() * 0.9f;
+            if (Aura.mark == 0) {
+                float y = (float) (Math.sin(time) * 0.5 + 0.5) * height;
+                for (int i = 0; i < 32; i++) {
+                    double a = Math.PI * 2 * i / 32, b = Math.PI * 2 * (i + 1) / 32;
+                    out.vertex(m, (float) Math.cos(a) * radius, y, (float) Math.sin(a) * radius).color(color);
+                    out.vertex(m, (float) Math.cos(a) * radius, y + 0.07f, (float) Math.sin(a) * radius).color(color);
+                    out.vertex(m, (float) Math.cos(b) * radius, y + 0.07f, (float) Math.sin(b) * radius).color(color);
+                    out.vertex(m, (float) Math.cos(b) * radius, y, (float) Math.sin(b) * radius).color(color);
+                }
+            } else if (Aura.mark == 1) {
+                // три «призрака» с хвостами кружат вокруг цели
+                for (int ghost = 0; ghost < 3; ghost++) {
+                    for (int tail = 0; tail < 8; tail++) {
+                        double a = time + Math.PI * 2 * ghost / 3 - tail * 0.18;
+                        float x = (float) Math.cos(a) * radius, z = (float) Math.sin(a) * radius;
+                        float y = height / 2 + (float) Math.sin(a * 2 + ghost) * height / 4;
+                        diamond(out, m, x, y, z, 0.09f - tail * 0.01f, color);
+                    }
+                }
+            } else {
+                diamond(out, m, 0, height + 0.6f, 0, 0.22f, color);
+            }
+            matrices.pop();
+        });
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             MinecraftClient mc = MinecraftClient.getInstance();
             var p = mc.player;
             // шляпа видна только от третьего лица
@@ -56,6 +94,18 @@ final class Effects {
             }
             matrices.pop();
         });
+    }
+
+    // объёмный ромб из двух пересекающихся плоскостей
+    private static void diamond(VertexConsumer out, Matrix4f m, float x, float y, float z, float s, int color) {
+        out.vertex(m, x, y + s * 1.5f, z).color(color);
+        out.vertex(m, x + s, y, z).color(color);
+        out.vertex(m, x, y - s * 1.5f, z).color(color);
+        out.vertex(m, x - s, y, z).color(color);
+        out.vertex(m, x, y + s * 1.5f, z).color(color);
+        out.vertex(m, x, y, z + s).color(color);
+        out.vertex(m, x, y - s * 1.5f, z).color(color);
+        out.vertex(m, x, y, z - s).color(color);
     }
 
     private static void burst(SimpleParticleType type, LivingEntity e, int count, double speed) {

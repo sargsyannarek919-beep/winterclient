@@ -2,32 +2,34 @@ package me.simple.client;
 
 /** Настройки Attack Aura. */
 final class Aura {
-    static final String[] CRITS = {"Выкл", "Только в падении", "С авто-прыжком", "Только с пробелом"};
+    static final String[] CRITS = {"Выкл", "В падении", "Авто-прыжок", "С пробелом"};
+    static final double[] RANGES = {2.0, 2.5, 3.0};
     // ударов в секунду; 0 — ждать перезарядки
     static final int[] SPEEDS = {0, 2, 4, 5, 10};
-    static final double[] RANGES = {2.0, 2.5, 3.0};
-
-    static boolean players, mobs = true, animals, villagers, invisible = true, sprintReset = true, byHealth;
-    static int crits, speed;
-    static int range = 2;
-
+    static final String[] PRIORITIES = {"Дистанции", "Здоровью", "Броне", "Полю зрения", "Всему сразу"};
+    static final String[] MARKS = {"Кольцо", "Призраки", "Ромб", "Не отображать"};
     // профили — это только сохранённые настройки пользователя
     static final String[] PROFILES = {"HolyWorld", "FunTime", "ReallyWorld", "SpookyTime"};
     static final String[] stored = new String[PROFILES.length];
-    static int profile;
-    private static final String DEFAULTS = "false,true,false,false,true,true,false,0,2,0";
+    private static final String DEFAULTS = "false,true,false,false,true,true,0,0,2,0,true,false,0,true,false";
+
+    static boolean players, mobs = true, animals, villagers, invisible = true, naked = true, sprintReset = true;
+    static boolean aim, noContainer = true, noFood;
+    static int crits, speed, priority, mark, profile;
+    static int range = 2;
 
     static double range() { return RANGES[range]; }
 
-    static void next() {
+    static void select(int next) {
         stored[profile] = encode();
-        profile = (profile + 1) % PROFILES.length;
+        profile = next;
         decode(stored[profile] == null ? DEFAULTS : stored[profile]);
     }
 
     static String encode() {
-        return players + "," + mobs + "," + animals + "," + villagers + "," + invisible + ","
-                + sprintReset + "," + byHealth + "," + crits + "," + range + "," + speed;
+        return players + "," + mobs + "," + animals + "," + villagers + "," + invisible + "," + sprintReset + ","
+                + priority + "," + crits + "," + range + "," + speed + "," + naked + "," + aim + "," + mark + ","
+                + noContainer + "," + noFood;
     }
 
     static void decode(String text) {
@@ -39,13 +41,24 @@ final class Aura {
         villagers = Boolean.parseBoolean(a[3]);
         invisible = Boolean.parseBoolean(a[4]);
         sprintReset = Boolean.parseBoolean(a[5]);
-        byHealth = Boolean.parseBoolean(a[6]);
+        // в прошлой версии здесь было true/false «по здоровью»
+        priority = a[6].equals("true") ? 1 : number(a[6], PRIORITIES.length, 0);
+        crits = number(a[7], CRITS.length, 0);
+        range = number(a[8], RANGES.length, 2);
+        speed = a.length > 9 ? number(a[9], SPEEDS.length, 0) : 0;
+        boolean full = a.length >= 15;
+        naked = !full || Boolean.parseBoolean(a[10]);
+        aim = full && Boolean.parseBoolean(a[11]);
+        mark = full ? number(a[12], MARKS.length, 0) : 0;
+        noContainer = !full || Boolean.parseBoolean(a[13]);
+        noFood = full && Boolean.parseBoolean(a[14]);
+    }
+
+    private static int number(String text, int length, int fallback) {
         try {
-            crits = Math.floorMod(Integer.parseInt(a[7]), CRITS.length);
-            range = Math.floorMod(Integer.parseInt(a[8]), RANGES.length);
-            speed = a.length > 9 ? Math.floorMod(Integer.parseInt(a[9]), SPEEDS.length) : 0;
+            return Math.floorMod(Integer.parseInt(text), length);
         } catch (NumberFormatException e) {
-            // остаются прежние значения
+            return fallback;
         }
     }
 }

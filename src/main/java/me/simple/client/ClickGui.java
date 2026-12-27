@@ -9,12 +9,16 @@ import org.lwjgl.glfw.GLFW;
 public class ClickGui extends Screen {
     private static final String[] CATEGORIES = {"Combat", "Movement", "Render", "Player", "Misc"};
     private static final String[] ICONS = {"⚔", "✈", "☀", "☻", "✎"};
-    private static final int ROW = 14, GAP = 8, COL = 100;
+    private static final int ROW = 14, GAP = 8, COL = 108;
     private static final int PANEL_W = COL * 5 + GAP * 4;
     // фиолетовый, белый, синий, красный, зелёный, розовый, оранжевый
     static final int[] COLORS = {0xFF5B4A8F, 0xFFEDEDED, 0xFF2F6FD0, 0xFFC0394B, 0xFF2E9E62, 0xFFD0569A, 0xFFD9822B};
     static int theme = 1;
     private String search = "";
+    private static final java.util.Set<Module> open = java.util.EnumSet.noneOf(Module.class);
+    private final int[] scroll = new int[CATEGORIES.length];
+    private double pressX, pressY, dragged;
+    private int pressButton;
 
     public ClickGui() { super(Text.literal("ClickGUI")); }
 
@@ -28,7 +32,7 @@ public class ClickGui extends Screen {
             }
             longest = Math.max(longest, count);
         }
-        return 24 + longest * ROW + 4;
+        return 24 + longest * ROW + 16;
     }
 
     // всё меню уменьшается, если не помещается на маленьком экране
@@ -52,6 +56,121 @@ public class ClickGui extends Screen {
                 && m.title.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT));
     }
 
+    /** Элемент колонки; y отсчитывается от начала списка. */
+    private record Item(int x, int y, int w, int h, String text, boolean on, Module module, Runnable action) {}
+
+    private int viewport() { return panelHeight() - 24 - 16; }
+
+    private final class Column {
+        final java.util.List<Item> items = new java.util.ArrayList<>();
+        final int x;
+        int y, chipX;
+
+        Column(int x) { this.x = x; }
+
+        void endChips() {
+            if (chipX > 0) y += 13;
+            chipX = 0;
+        }
+
+        void label(String text) {
+            endChips();
+            items.add(new Item(x + 8, y, COL - 16, 11, text, false, null, null));
+            y += 11;
+        }
+
+        void chip(String text, boolean on, Runnable change) {
+            int w = Math.min(COL - 14, textRenderer.getWidth(text) + 6);
+            if (chipX + w > COL - 14) endChips();
+            items.add(new Item(x + 7 + chipX, y, w, 12, text, on, null, () -> {
+                change.run();
+                Commands.saveSettings();
+            }));
+            chipX += w + 2;
+        }
+
+        void choice(String title, String[] names, int selected, java.util.function.IntConsumer change) {
+            label(title);
+            for (int i = 0; i < names.length; i++) {
+                int value = i;
+                chip(names[i], i == selected, () -> change.accept(value));
+            }
+        }
+    }
+
+    private java.util.List<Item> layout(int c) {
+        Column col = new Column(left(c));
+        for (Module m : Module.values()) {
+            if (!shown(m, CATEGORIES[c])) continue;
+            col.items.add(new Item(col.x + 4, col.y, COL - 8, ROW - 1, m.title, m.enabled, m, null));
+            col.y += ROW;
+            if (!open.contains(m)) continue;
+            if (m == Module.KILL_AURA) {
+                aura(col);
+            } else {
+                col.choice("Режим", m.options(), m.option, i -> m.option = i);
+            }
+            col.endChips();
+            col.y += 3;
+        }
+        return col.items;
+    }
+
+    private void aura(Column col) {
+        boolean[] targets = {Aura.players, Aura.mobs, Aura.animals, Aura.villagers, Aura.invisible, Aura.naked};
+        int count = 0;
+        for (boolean target : targets) {
+            if (target) count++;
+        }
+        col.label("Кого атаковать " + count + "/6");
+        col.chip("Игроков", Aura.players, () -> Aura.players = !Aura.players);
+        col.chip("Мобов", Aura.mobs, () -> Aura.mobs = !Aura.mobs);
+        col.chip("Животных", Aura.animals, () -> Aura.animals = !Aura.animals);
+        col.chip("Жителей", Aura.villagers, () -> Aura.villagers = !Aura.villagers);
+        col.chip("Невидимых", Aura.invisible, () -> Aura.invisible = !Aura.invisible);
+        col.chip("Голых", Aura.naked, () -> Aura.naked = !Aura.naked);
+        col.choice("Приоритет по", Aura.PRIORITIES, Aura.priority, i -> Aura.priority = i);
+        col.label("Наведение");
+        col.chip("Без поворота", !Aura.aim, () -> Aura.aim = false);
+        col.chip("Поворот", Aura.aim, () -> Aura.aim = true);
+        col.choice("Отображение цели", Aura.MARKS, Aura.mark, i -> Aura.mark = i);
+        col.choice("Криты", Aura.CRITS, Aura.crits, i -> Aura.crits = i);
+        col.label("Сброс спринта");
+        col.chip("Да", Aura.sprintReset, () -> Aura.sprintReset = true);
+        col.chip("Нет", !Aura.sprintReset, () -> Aura.sprintReset = false);
+        col.label("Ударов в секунду");
+        for (int i = 0; i < Aura.SPEEDS.length; i++) {
+            int value = i;
+            col.chip(i == 0 ? "Кулдаун" : String.valueOf(Aura.SPEEDS[i]), Aura.speed == i, () -> Aura.speed = value);
+        }
+        col.label("Дистанция");
+        for (int i = 0; i < Aura.RANGES.length; i++) {
+            int value = i;
+            col.chip(String.valueOf(Aura.RANGES[i]), Aura.range == i, () -> Aura.range = value);
+        }
+        col.label("Не бить если");
+        col.chip("Открыт сундук", Aura.noContainer, () -> Aura.noContainer = !Aura.noContainer);
+        col.chip("Ешь", Aura.noFood, () -> Aura.noFood = !Aura.noFood);
+        col.choice("Профиль", Aura.PROFILES, Aura.profile, Aura::select);
+    }
+
+    private int maxScroll(java.util.List<Item> items) {
+        int bottom = 0;
+        for (Item item : items) bottom = Math.max(bottom, item.y + item.h);
+        return Math.max(0, bottom - viewport());
+    }
+
+    private int columnAt(double mx) {
+        for (int c = 0; c < CATEGORIES.length; c++) {
+            if (mx >= left(c) && mx < left(c) + COL) return c;
+        }
+        return -1;
+    }
+
+    private void scrollBy(int c, int amount) {
+        scroll[c] = Math.max(0, Math.min(maxScroll(layout(c)), scroll[c] + amount));
+    }
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         applyBlur();
@@ -65,19 +184,39 @@ public class ClickGui extends Screen {
             ctx.drawTextWithShadow(textRenderer, CATEGORIES[c], x + 8, y + 8, 0xFFFFFFFF);
             ctx.drawTextWithShadow(textRenderer, ICONS[c], x + COL - 16, y + 8, 0xFFFFFFFF);
             ctx.fill(x + 8, y + 20, x + COL - 8, y + 21, 0x30FFFFFF);
-            int row = 0;
-            for (Module m : Module.values()) {
-                if (!shown(m, CATEGORIES[c])) continue;
-                int by = y + 24 + row++ * ROW;
-                if (m.enabled) Ui.round(ctx, x + 4, by, COL - 8, ROW - 1, 5, COLORS[theme] & 0x00FFFFFF | 0x90000000);
-                // на белой теме текст включённой функции чёрный
-                boolean dark = m.enabled && theme == 1;
+            var items = layout(c);
+            int max = maxScroll(items);
+            scroll[c] = Math.min(scroll[c], max);
+            for (Item item : items) {
+                int iy = y + 24 + item.y - scroll[c];
+                // элементы, не помещающиеся целиком, не рисуются
+                if (item.y < scroll[c] || item.y - scroll[c] + item.h > viewport()) continue;
+                boolean dark = item.on && theme == 1;
                 int textColor = dark ? 0xFF000000 : 0xFFFFFFFF;
-                ctx.drawText(textRenderer, textRenderer.trimToWidth(m.title, COL - 24),
-                        x + 8, by + 3, textColor, !dark);
-                if (hasSettings(m)) {
-                    ctx.drawText(textRenderer, "...", x + COL - 14, by + 1, dark ? 0xFF404040 : 0x80FFFFFF, false);
+                if (item.module != null) {
+                    Ui.round(ctx, item.x, iy, item.w, item.h, 5,
+                            item.on ? COLORS[theme] & 0x00FFFFFF | 0x90000000 : 0x30101828);
+                    ctx.drawText(textRenderer, textRenderer.trimToWidth(item.text, item.w - 18),
+                            item.x + 4, iy + 3, textColor, !dark);
+                    if (hasSettings(item.module)) {
+                        ctx.drawText(textRenderer, "...", item.x + item.w - 10, iy + 1,
+                                dark ? 0xFF404040 : 0x90FFFFFF, false);
+                    }
+                } else if (item.action != null) {
+                    Ui.round(ctx, item.x, iy, item.w, item.h, 4,
+                            item.on ? COLORS[theme] & 0x00FFFFFF | 0xB0000000 : 0x50101828);
+                    ctx.drawText(textRenderer, textRenderer.trimToWidth(item.text, item.w - 4),
+                            item.x + 3, iy + 2, item.on ? textColor : 0xFFB8C0D0, false);
+                } else {
+                    ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(item.text, item.w),
+                            item.x, iy + 1, 0xFFE8ECF4);
                 }
+            }
+            if (max > 0) {
+                ctx.drawCenteredTextWithShadow(textRenderer, "▲", x + COL / 4, y + h - 12,
+                        scroll[c] > 0 ? 0xFFFFFFFF : 0x60FFFFFF);
+                ctx.drawCenteredTextWithShadow(textRenderer, "▼", x + COL * 3 / 4, y + h - 12,
+                        scroll[c] < max ? 0xFFFFFFFF : 0x60FFFFFF);
             }
         }
         Ui.round(ctx, middle - 70, y + h + 8, 140, 18, 7, 0xD0202028);
@@ -98,6 +237,7 @@ public class ClickGui extends Screen {
     @Override
     public boolean mouseClicked(double screenX, double screenY, int button) {
         double mx = screenX / scale(), my = screenY / scale();
+        dragged = 100;
         int middle = viewWidth() / 2, searchY = top() + panelHeight() + 8;
         // крестик: на телефоне клавиши Esc может не быть
         if (mx >= middle + 76 && mx < middle + 94 && my >= searchY && my < searchY + 18) {
@@ -111,23 +251,59 @@ public class ClickGui extends Screen {
                 return true;
             }
         }
-        for (int c = 0; c < CATEGORIES.length; c++) {
-            int x = left(c), row = 0;
-            for (Module m : Module.values()) {
-                if (!shown(m, CATEGORIES[c])) continue;
-                int by = top() + 24 + row++ * ROW;
-                if (mx >= x + 4 && mx < x + COL - 4 && my >= by && my < by + ROW - 1) {
-                    // правая часть кнопки или правый клик открывают настройки
-                    if (hasSettings(m) && (button == 1 || mx >= x + COL - 22)) {
-                        client.setScreen(m == Module.KILL_AURA ? new AuraScreen(this) : new ModuleScreen(this, m));
-                    } else {
-                        SimpleClient.toggle(m);
-                    }
-                    return true;
-                }
-            }
+        // нажатие по панели срабатывает при отпускании, чтобы список можно было тянуть пальцем
+        pressX = mx;
+        pressY = my;
+        pressButton = button;
+        dragged = 0;
+        return true;
+    }
+
+    @Override
+    public boolean mouseDragged(double screenX, double screenY, int button, double dx, double dy) {
+        int c = columnAt(pressX);
+        dragged += Math.abs(dy / scale());
+        if (c < 0 || dragged < 5) return true;
+        scrollBy(c, (int) Math.round(-dy / scale()));
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double screenX, double screenY, double horizontal, double vertical) {
+        int c = columnAt(screenX / scale());
+        if (c >= 0) scrollBy(c, (int) Math.round(-vertical * ROW * 2));
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double screenX, double screenY, int button) {
+        int c = columnAt(pressX);
+        boolean tap = dragged < 5 && button == pressButton;
+        dragged = 100;
+        if (!tap || c < 0) return true;
+        int listTop = top() + 24;
+        if (pressY >= top() + panelHeight() - 16 && pressY < top() + panelHeight()) {
+            scrollBy(c, pressX < left(c) + COL / 2 ? -ROW * 4 : ROW * 4);
+            return true;
         }
-        return false;
+        for (Item item : layout(c)) {
+            int shownY = item.y - scroll[c];
+            if (shownY < 0 || shownY + item.h > viewport()) continue;
+            if (pressX < item.x || pressX >= item.x + item.w) continue;
+            if (pressY < listTop + shownY || pressY >= listTop + shownY + item.h) continue;
+            if (item.module != null) {
+                // «...» или правый клик раскрывают настройки
+                if (hasSettings(item.module) && (button == 1 || pressX >= item.x + item.w - 18)) {
+                    if (!open.remove(item.module)) open.add(item.module);
+                } else {
+                    SimpleClient.toggle(item.module);
+                }
+            } else if (item.action != null) {
+                item.action.run();
+            }
+            return true;
+        }
+        return true;
     }
 
     @Override
