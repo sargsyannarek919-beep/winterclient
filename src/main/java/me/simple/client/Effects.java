@@ -5,6 +5,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LightningEntity;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -184,23 +185,35 @@ final class Effects {
         }
     }
 
-    // шлейф за игроком: лента, которая сужается и гаснет
+    // шлейф за игроком: волнистая светящаяся лента из трёх слоёв
     private static void drawTrail(VertexConsumer out, Matrix4f m, Vec3d camera, Vec3d head) {
-        Vec3d previous = head;
-        int index = 0, size = trail.size();
-        for (Vec3d point : trail) {
-            int alpha = 170 * (size - index) / size;
-            int color = ClickGui.COLORS[ClickGui.theme] & 0x00FFFFFF | alpha << 24;
-            float height = 0.9f * (size - index) / size;
-            Vec3d a = previous.subtract(camera), b = point.subtract(camera);
-            if (a.squaredDistanceTo(b) < 16) {
-                out.vertex(m, (float) a.x, (float) a.y + 0.1f, (float) a.z).color(color);
-                out.vertex(m, (float) a.x, (float) a.y + 0.1f + height, (float) a.z).color(color);
-                out.vertex(m, (float) b.x, (float) b.y + 0.1f + height, (float) b.z).color(color);
-                out.vertex(m, (float) b.x, (float) b.y + 0.1f, (float) b.z).color(color);
+        int size = trail.size();
+        if (size < 2) return;
+        double time = System.currentTimeMillis() / 180.0;
+        float[] heights = {0.55f, 0.30f, 0.10f};
+        int rgb = ClickGui.COLORS[ClickGui.theme] & 0x00FFFFFF;
+        for (int layer = 0; layer < heights.length; layer++) {
+            Vec3d previous = head;
+            double previousY = 0.7;
+            float previousHalf = heights[layer];
+            int index = 0;
+            for (Vec3d point : trail) {
+                float fade = (float) (size - index) / size;
+                double y = 0.7 + Math.sin(time - index * 0.45) * 0.25 * (1 - fade);
+                float half = heights[layer] * fade;
+                int color = (layer == 2 ? 0xCFEFFF : rgb) | (int) ((60 + layer * 70) * fade) << 24;
+                Vec3d a = previous.subtract(camera), b = point.subtract(camera);
+                if (a.squaredDistanceTo(b) < 16) {
+                    out.vertex(m, (float) a.x, (float) (a.y + previousY - previousHalf), (float) a.z).color(color);
+                    out.vertex(m, (float) a.x, (float) (a.y + previousY + previousHalf), (float) a.z).color(color);
+                    out.vertex(m, (float) b.x, (float) (b.y + y + half), (float) b.z).color(color);
+                    out.vertex(m, (float) b.x, (float) (b.y + y - half), (float) b.z).color(color);
+                }
+                previous = point;
+                previousY = y;
+                previousHalf = half;
+                index++;
             }
-            previous = point;
-            index++;
         }
     }
 
@@ -267,21 +280,30 @@ final class Effects {
         shownHealth = t == shownTarget ? shownHealth + (part - shownHealth) * 0.12f : part;
         shownTarget = t;
 
-        Ui.round(ctx, x, y, 140, 44, 10, 0xC0141420);
+        Ui.slant(ctx, x, y, 140, 44, accent);
         if (t instanceof AbstractClientPlayerEntity player) {
-            PlayerSkinDrawer.draw(ctx, player.getSkinTextures(), x + 6, y + 6, 32);
+            PlayerSkinDrawer.draw(ctx, player.getSkinTextures(), x + 12, y + 6, 32);
         } else {
-            Ui.round(ctx, x + 6, y + 6, 32, 32, 7, accent & 0x00FFFFFF | 0x60000000);
+            Ui.round(ctx, x + 12, y + 6, 32, 32, 7, accent & 0x00FFFFFF | 0x60000000);
             String name = t.getName().getString();
-            ctx.drawCenteredTextWithShadow(text, name.substring(0, Math.min(1, name.length())), x + 22, y + 18, 0xFFFFFFFF);
+            ctx.drawCenteredTextWithShadow(text, name.substring(0, Math.min(1, name.length())), x + 28, y + 18, 0xFFFFFFFF);
         }
         String name = t.getName().getString();
-        ctx.drawTextWithShadow(text, text.trimToWidth(name, 90), x + 44, y + 7,
+        ctx.drawTextWithShadow(text, text.trimToWidth(name, 60), x + 50, y + 7,
                 Commands.isFriend(name) ? 0xFF55FF55 : 0xFFFFFFFF);
-        ctx.drawTextWithShadow(text, String.format("%.1f HP  %.1f м", t.getHealth(), mc.player.distanceTo(t)),
-                x + 44, y + 19, 0xFFB8C0D0);
-        Ui.round(ctx, x + 44, y + 32, 90, 6, 3, 0xFF303040);
-        int bar = (int) (90 * shownHealth);
-        if (bar >= 6) Ui.round(ctx, x + 44, y + 32, bar, 6, 3, accent);
+        String health = String.format("%.0f HP", t.getHealth());
+        ctx.drawTextWithShadow(text, health, x + 136 - text.getWidth(health), y + 7, 0xFFFFFFFF);
+        // предметы цели
+        EquipmentSlot[] slots = {EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x + 50, y + 22, 0);
+        ctx.getMatrices().scale(0.8f, 0.8f, 1);
+        for (int i = 0; i < slots.length; i++) ctx.drawItem(t.getEquippedStack(slots[i]), i * 17, 0);
+        ctx.getMatrices().pop();
+        // вертикальная полоска здоровья
+        int filled = (int) (34 * shownHealth);
+        ctx.fill(x + 142, y + 5, x + 146, y + 39, 0xFF303040);
+        ctx.fill(x + 142, y + 39 - filled, x + 146, y + 39, 0xFF3FE060);
     }
 }

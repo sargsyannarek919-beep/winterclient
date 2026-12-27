@@ -3,7 +3,6 @@ package me.simple.client;
 /** Настройки Attack Aura. */
 final class Aura {
     static final String[] CRITS = {"Без критов", "В падении", "Авто-прыжок", "С пробелом"};
-    static final double[] RANGES = {2.0, 2.5, 3.0};
     // ударов в секунду; 0 — ждать перезарядки
     static final int[] SPEEDS = {0, 2, 4, 5, 10};
     static final String[] PRIORITIES = {"Дистанции", "Здоровью", "Броне", "Полю зрения", "Всему сразу"};
@@ -19,9 +18,11 @@ final class Aura {
     static boolean onlyJump;
     static boolean noContainer = true, noFood;
     static int crits = 1, speed, priority, mark, profile;
-    static int range = 2;
+    static boolean friends;
+    // дальше reach цель только отмечается, удары идут до reach
+    static float reach = 3f, extra = 0.5f;
 
-    static double range() { return RANGES[range]; }
+    static double range() { return reach + extra; }
 
     static void select(int next) {
         stored[profile] = encode();
@@ -31,8 +32,8 @@ final class Aura {
 
     static String encode() {
         return players + "," + mobs + "," + animals + "," + villagers + "," + invisible + "," + sprintReset + ","
-                + priority + "," + crits + "," + range + "," + speed + "," + naked + "," + false + "," + mark + ","
-                + noContainer + "," + noFood + "," + focus + "," + onlyJump;
+                + priority + "," + crits + "," + 2 + "," + speed + "," + naked + "," + false + "," + mark + ","
+                + noContainer + "," + noFood + "," + focus + "," + onlyJump + "," + reach + "," + extra + "," + friends;
     }
 
     static void decode(String text) {
@@ -47,7 +48,9 @@ final class Aura {
         // в прошлой версии здесь было true/false «по здоровью»
         priority = a[6].equals("true") ? 1 : number(a[6], PRIORITIES.length, 0);
         crits = number(a[7], CRITS.length, 1);
-        range = number(a[8], RANGES.length, 2);
+        reach = decimal(a, 17, 2f, 3f, 3f);
+        extra = decimal(a, 18, 0f, 2f, 0.5f);
+        friends = a.length > 19 && Boolean.parseBoolean(a[19]);
         speed = a.length > 9 ? number(a[9], SPEEDS.length, 0) : 0;
         boolean full = a.length >= 15;
         naked = !full || Boolean.parseBoolean(a[10]);
@@ -57,6 +60,14 @@ final class Aura {
         mark = full ? number(a[12], MARKS.length, 0) : 0;
         noContainer = !full || Boolean.parseBoolean(a[13]);
         noFood = full && Boolean.parseBoolean(a[14]);
+    }
+
+    private static float decimal(String[] a, int index, float min, float max, float fallback) {
+        try {
+            return a.length > index ? Math.max(min, Math.min(max, Float.parseFloat(a[index]))) : fallback;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private static int number(String text, int length, int fallback) {

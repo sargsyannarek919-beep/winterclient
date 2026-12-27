@@ -8,44 +8,71 @@ import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.text.Text;
 
 public class MainMenu extends Screen {
-    private static final String[] BUTTONS = {"⌂  Singleplayer", "☺  Multiplayer", "✎  AltManager", "⚙  Settings"};
+    private static final String[] BUTTONS = {"Single", "Servers", "Alt mgr", "Settings", "Exit"};
+    private static final String[] ICONS = {"☺", "☻", "✎", "⚙", "⏻"};
+    private static final String[] CHANGELOG = {"[+] Новое главное меню", "[+] Swing Animation", "[+] HUD: новые панели",
+            "[+] Клавиши WASD на экране", "[+] Attack Aura: ползунки дистанции", "[/] Светящийся шлейф Trails"};
+    private static final int ROW = 18;
 
     public MainMenu() { super(Text.literal("Simple Client")); }
 
-    private int buttonY(int i) { return height / 2 - 26 + i * 24; }
+    private int buttonY(int i) { return height - 12 - (BUTTONS.length - i) * ROW; }
 
-    private boolean over(double mx, double my, int x, int y, int w) {
-        return mx >= x && mx < x + w && my >= y && my < y + 20;
+    private boolean over(int i, double mx, double my) {
+        return mx >= 16 && mx < 126 && my >= buttonY(i) && my < buttonY(i) + ROW;
+    }
+
+    // плавный фиолетовый «туман» из нескольких синусоид
+    private void nebula(DrawContext ctx) {
+        double t = System.currentTimeMillis() / 4000.0;
+        int cell = 8;
+        for (int x = 0; x < width; x += cell) {
+            for (int y = 0; y < height; y += cell) {
+                double u = x / 90.0, v = y / 70.0;
+                double a = Math.sin(u + Math.sin(v * 1.3 + t)) + Math.sin(v * 0.9 - t * 0.7 + Math.sin(u * 0.7))
+                        + Math.sin((u + v) * 1.7 + t * 0.5) * 0.5;
+                double glow = Math.max(0, Math.min(1, (a + 2.5) / 5));
+                double pink = Math.max(0, Math.sin(u * 0.8 - v * 1.1 + t * 0.9));
+                int r = (int) (15 + glow * glow * (120 + 120 * pink));
+                int g = (int) (glow * glow * 25);
+                int b = (int) (30 + glow * 215);
+                ctx.fill(x, y, x + cell, y + cell, 0xFF000000 | r << 16 | g << 8 | b);
+            }
+        }
     }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
-        ctx.fillGradient(0, 0, width, height, 0xFF101014, 0xFF060608);
-        int cx = width / 2;
-        ctx.drawCenteredTextWithShadow(textRenderer, "§dSP§r Simple Client", cx, height / 2 - 62, 0xFFFFFFFF);
-        ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.21.4", cx, height / 2 - 49, 0xFF777780);
-        for (int i = 0; i < BUTTONS.length; i++) {
-            int w = i == 3 ? 126 : 150, y = buttonY(i);
-            boolean hover = over(mx, my, cx - 75, y, w);
-            Ui.round(ctx, cx - 75, y, w, 20, 7, hover ? 0xFF2C2C36 : 0xFF18181E);
-            ctx.drawCenteredTextWithShadow(textRenderer, BUTTONS[i], cx - 75 + w / 2, y + 6, hover ? 0xFFFFFFFF : 0xFFB8B8C0);
+        nebula(ctx);
+        String title = "§l§oSIMPLE CLIENT";
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(width / 2f, height * 0.24f, 0);
+        ctx.getMatrices().scale(3, 3, 1);
+        ctx.drawCenteredTextWithShadow(textRenderer, title, 0, 0, 0xFFFFFFFF);
+        ctx.getMatrices().pop();
+
+        ctx.drawTextWithShadow(textRenderer, "Changelog", width - 190, 8, 0xFFFFFFFF);
+        for (int i = 0; i < CHANGELOG.length; i++) {
+            ctx.drawTextWithShadow(textRenderer, CHANGELOG[i], width - 184, 20 + i * 10, 0xFFE0D8F0);
         }
-        // выход — маленькая кнопка рядом с настройками
-        boolean exit = over(mx, my, cx + 55, buttonY(3), 20);
-        Ui.round(ctx, cx + 55, buttonY(3), 20, 20, 7, exit ? 0xFF8A2E3A : 0xFF18181E);
-        ctx.drawCenteredTextWithShadow(textRenderer, "X", cx + 65, buttonY(3) + 6, 0xFFB8B8C0);
-        ctx.drawCenteredTextWithShadow(textRenderer, client.getSession().getUsername(), cx, buttonY(4) + 8, 0xFF55555F);
+        for (int i = 0; i < BUTTONS.length; i++) {
+            boolean hover = over(i, mx, my);
+            int y = buttonY(i) + 4, color = hover ? 0xFFFFFFFF : 0xFFD0C4E8;
+            ctx.drawTextWithShadow(textRenderer, BUTTONS[i], 90 - textRenderer.getWidth(BUTTONS[i]) + (hover ? 4 : 0), y, color);
+            ctx.drawTextWithShadow(textRenderer, ICONS[i], 100, y, color);
+        }
+        String name = client.getSession().getUsername();
+        ctx.drawTextWithShadow(textRenderer, name, width - textRenderer.getWidth(name) - 8, height - 14, 0xFFE0D8F0);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return false;
-        int x = width / 2 - 75;
-        if (over(mx, my, x, buttonY(0), 150)) client.setScreen(new SelectWorldScreen(this));
-        else if (over(mx, my, x, buttonY(1), 150)) client.setScreen(new MultiplayerScreen(this));
-        else if (over(mx, my, x, buttonY(2), 150)) client.setScreen(new AccountScreen(this));
-        else if (over(mx, my, x, buttonY(3), 126)) client.setScreen(new OptionsScreen(this, client.options));
-        else if (over(mx, my, x + 130, buttonY(3), 20)) client.scheduleStop();
+        if (over(0, mx, my)) client.setScreen(new SelectWorldScreen(this));
+        else if (over(1, mx, my)) client.setScreen(new MultiplayerScreen(this));
+        else if (over(2, mx, my)) client.setScreen(new AccountScreen(this));
+        else if (over(3, mx, my)) client.setScreen(new OptionsScreen(this, client.options));
+        else if (over(4, mx, my)) client.scheduleStop();
         else return false;
         return true;
     }

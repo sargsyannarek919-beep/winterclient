@@ -43,7 +43,7 @@ public class ClickGui extends Screen {
     private int swatchY() { return top() + panelHeight() + 32; }
 
     private static boolean hasSettings(Module m) {
-        return m == Module.KILL_AURA || m == Module.INTERFACE || m.options().length > 0;
+        return m == Module.KILL_AURA || m == Module.INTERFACE || m == Module.SWING || m.options().length > 0;
     }
 
     private boolean shown(Module m, String category) {
@@ -113,6 +113,8 @@ public class ClickGui extends Screen {
             if (!open.contains(m)) continue;
             if (m == Module.KILL_AURA) {
                 aura(col);
+            } else if (m == Module.SWING) {
+                swingSettings(col);
             } else if (m == Module.INTERFACE) {
                 interfaceSettings(col);
             } else {
@@ -126,6 +128,19 @@ public class ClickGui extends Screen {
             col.y += 3;
         }
         return col.items;
+    }
+
+    private void swingSettings(Column col) {
+        col.label("Мод");
+        for (int i = 0; i < 7; i++) {
+            int value = i;
+            col.chip(String.valueOf(i + 1), Swing.mode == i, () -> Swing.mode = value);
+        }
+        col.slider("Сила", Swing.strength, v -> Swing.strength = (float) v);
+        col.slider("Скорость", Swing.speed, v -> Swing.speed = (float) v);
+        col.slider("Размер", Swing.size, v -> Swing.size = (float) v);
+        col.chip("Только с аурой", Swing.onlyAura, () -> Swing.onlyAura = !Swing.onlyAura);
+        col.chip("Левая рука", Swing.leftHand, () -> Swing.leftHand = !Swing.leftHand);
     }
 
     private void interfaceSettings(Column col) {
@@ -160,6 +175,7 @@ public class ClickGui extends Screen {
         col.chip("Жителей", Aura.villagers, () -> Aura.villagers = !Aura.villagers);
         col.chip("Невидимых", Aura.invisible, () -> Aura.invisible = !Aura.invisible);
         col.chip("Голых", Aura.naked, () -> Aura.naked = !Aura.naked);
+        col.chip("Друзей", Aura.friends, () -> Aura.friends = !Aura.friends);
         col.choice("Приоритет по", Aura.PRIORITIES, Aura.priority, i -> Aura.priority = i);
         col.choice("Держать цель", Aura.FOCUS, Aura.focus, i -> Aura.focus = i);
         col.choice("Отображение цели", Aura.MARKS, Aura.mark, i -> Aura.mark = i);
@@ -171,11 +187,10 @@ public class ClickGui extends Screen {
             int value = i;
             col.chip(Aura.CRITS[i], Aura.crits == i, () -> Aura.crits = value);
         }
-        col.label("Дистанция");
-        for (int i = 0; i < Aura.RANGES.length; i++) {
-            int value = i;
-            col.chip(String.valueOf(Aura.RANGES[i]), Aura.range == i, () -> Aura.range = value);
-        }
+        col.slider(String.format("Дистанция атаки %.1f", Aura.reach), Aura.reach - 2,
+                v -> Aura.reach = 2 + Math.round(v * 10) / 10f);
+        col.slider(String.format("Доп. поиск цели %.1f", Aura.extra), Aura.extra / 2,
+                v -> Aura.extra = Math.round(v * 20) / 10f);
         col.label("Не бить если");
         col.chip("Открыт сундук", Aura.noContainer, () -> Aura.noContainer = !Aura.noContainer);
         col.chip("Ешь", Aura.noFood, () -> Aura.noFood = !Aura.noFood);

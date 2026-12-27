@@ -241,6 +241,7 @@ final class Commands {
             if (m.options().length > 0) saved.setProperty("option." + m.name(), String.valueOf(m.option));
         }
         saved.setProperty("hud", Hud.encode());
+        saved.setProperty("swing", Swing.encode());
         saved.setProperty("hudpos", HudLayout.encode());
         saved.setProperty("accounts", String.join(",", AccountScreen.recent));
         saved.setProperty("glass.color", String.valueOf(ClickGui.theme));
@@ -287,6 +288,7 @@ final class Commands {
             if (!name.isEmpty()) AccountScreen.recent.add(name);
         }
         HudLayout.decode(saved.getProperty("hudpos", ""));
+        Swing.decode(saved.getProperty("swing", ""));
         Hud.applyColor();
         Hud.decode(saved.getProperty("hud", ""));
         FRIENDS.clear();

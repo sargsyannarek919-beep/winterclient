@@ -16,7 +16,7 @@ public enum Module {
     INTERFACE("HUD", "Visuals"), TARGET_HUD("Target HUD", "Visuals"), HIT_MARKER("HitMarker", "Visuals"),
     KILL_EFFECT("Kill Effect", "Visuals"), CRIT_EFFECT("Crit Effect", "Visuals"),
     JUMP_PARTICLES("Jump Particles", "Visuals"), TRAIL("Trails", "Visuals"),
-    CHINA_HAT("China Hat", "Visuals"), SANTA_HAT("Santa Hat", "Visuals"), HALO("Halo", "Visuals"),
+    CHINA_HAT("China Hat", "Visuals"), SWING("Swing Animation", "Visuals"), SANTA_HAT("Santa Hat", "Visuals"), HALO("Halo", "Visuals"),
     SCARF("Scarf", "Visuals"), PET("Pet", "Visuals"), MODULE_LIST("Module List", "Visuals"),
 
     ANTI_AFK("Anti AFK", "Player"), AUTO_ARMOR("Auto Armor", "Player"), AUTO_EAT("Auto Eat", "Player"),

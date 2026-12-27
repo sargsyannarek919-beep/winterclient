@@ -274,7 +274,8 @@ public class SimpleClient implements ClientModInitializer {
     private static boolean wanted(LivingEntity e) {
         if (e.isInvisible() && !Aura.invisible) return false;
         if (e instanceof PlayerEntity p) {
-            return Aura.players && (Aura.naked || p.getArmor() > 0) && !p.isSpectator() && !p.isCreative() && !Commands.isFriend(p.getGameProfile().getName());
+            return Aura.players && (Aura.naked || p.getArmor() > 0) && !p.isSpectator() && !p.isCreative()
+                    && (Aura.friends || !Commands.isFriend(p.getGameProfile().getName()));
         }
         if (e instanceof Monster) return Aura.mobs;
         if (e instanceof MerchantEntity) return Aura.villagers;
@@ -288,6 +289,8 @@ public class SimpleClient implements ClientModInitializer {
         lockedTarget = target;
         if (target == null) return;
         auraTarget = target;
+        // цель дальше дистанции атаки только отмечается
+        if (player.squaredDistanceTo(target) > Aura.reach * Aura.reach) return;
         if (Aura.noFood && player.isUsingItem()) return;
                 attack(mc, player, target);
     }
