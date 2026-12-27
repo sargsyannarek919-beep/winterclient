@@ -16,6 +16,7 @@ public class MinecraftClientMixin {
     @Inject(method = "hasOutline", at = @At("HEAD"), cancellable = true)
     private void simple$fireworks(Entity entity, CallbackInfoReturnable<Boolean> cir) {
         if (Module.FIREWORK_ESP.enabled && entity instanceof FireworkRocketEntity) cir.setReturnValue(true);
+        if (Module.ITEM_ESP.enabled && entity instanceof net.minecraft.entity.ItemEntity) cir.setReturnValue(true);
     }
 
     @Inject(method = "getWindowTitle", at = @At("HEAD"), cancellable = true)

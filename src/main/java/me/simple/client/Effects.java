@@ -1,6 +1,7 @@
 package me.simple.client;
 
 import java.util.ArrayDeque;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.EntityType;
@@ -11,7 +12,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.particle.SimpleParticleType;
@@ -34,6 +34,7 @@ final class Effects {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient && entity instanceof LivingEntity living) {
                 lastHit = living;
+                if (Module.HIT_SOUND.enabled) player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5f, 1.6f);
                 hitTime = System.currentTimeMillis();
                 if (Module.CRIT_EFFECT.enabled && !player.isOnGround() && player.fallDistance > 0) {
                     int count = new int[] {10, 25, 60}[Module.CRIT_EFFECT.option];
@@ -235,21 +236,7 @@ final class Effects {
         int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
         int accent = ClickGui.COLORS[ClickGui.theme];
         var text = mc.textRenderer;
-        if (Module.INTERFACE.enabled) {
-            // сверху по центру: в углах кнопки лаунчера и список модулей
-            String line = String.format("Simple Client | %d FPS | %d %d %d", mc.getCurrentFps(),
-                    mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
-            int half = text.getWidth(line) / 2 + 6;
-            Ui.round(ctx, w / 2 - half, 3, half * 2, 14, 6, 0x90101014);
-            ctx.drawCenteredTextWithShadow(text, line, w / 2, 6, 0xFFFFFFFF);
-            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-            for (int i = 0; i < slots.length; i++) {
-                var stack = mc.player.getEquippedStack(slots[i]);
-                if (stack.isEmpty()) continue;
-                ctx.drawItem(stack, w / 2 + 96 + i * 18, h - 20);
-                ctx.drawStackOverlay(text, stack, w / 2 + 96 + i * 18, h - 20);
-            }
-        }
+        if (Module.INTERFACE.enabled) Hud.render(ctx, mc);
         long since = System.currentTimeMillis() - hitTime;
         if (Module.HIT_MARKER.enabled && since < 250) {
             for (int i = 4; i < 9; i++) {

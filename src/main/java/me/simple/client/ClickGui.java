@@ -7,12 +7,16 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public class ClickGui extends Screen {
-    private static final String[] CATEGORIES = {"Combat", "Movement", "Render", "Player", "Misc", "Cosmetic"};
-    private static final String[] ICONS = {"⚔", "✈", "☀", "☻", "✎", "♥"};
-    private static final int ROW = 14, GAP = 8, COL = 108;
-    private static final int PANEL_W = COL * 6 + GAP * 5;
+    private static final String[] CATEGORIES = {"Combat", "Movement", "Visuals", "Player", "Misc"};
+    private static final String[] ICONS = {"⚔", "✈", "☀", "☻", "✎"};
+    private static final int ROW = 17, GAP = 6, COL = 112;
+    private static final int PANEL_W = COL * 5 + GAP * 4;
     // фиолетовый, белый, синий, красный, зелёный, розовый, оранжевый
-    static final int[] COLORS = {0xFF5B4A8F, 0xFFEDEDED, 0xFF2F6FD0, 0xFFC0394B, 0xFF2E9E62, 0xFFD0569A, 0xFFD9822B};
+    static final int[] COLORS = {0xFF5B4A8F, 0xFFEDEDED, 0xFF2F6FD0, 0xFFC0394B, 0xFF2E9E62, 0xFFD0569A, 0xFFD9822B,
+            0xFFB5A8F0};
+    static final int CUSTOM = 7;
+    private java.util.function.DoubleConsumer sliding;
+    private int slideX, slideW;
     static int theme = 1;
     private String search = "";
     private static final java.util.Set<Module> open = java.util.EnumSet.noneOf(Module.class);
@@ -22,33 +26,24 @@ public class ClickGui extends Screen {
 
     public ClickGui() { super(Text.literal("ClickGUI")); }
 
-    // высота панелей по самой длинной категории
     private int panelHeight() {
-        int longest = 0;
-        for (String category : CATEGORIES) {
-            int count = 0;
-            for (Module m : Module.values()) {
-                if (m.category.equals(category)) count++;
-            }
-            longest = Math.max(longest, count);
-        }
-        return 24 + longest * ROW + 16;
+        return 24 + 10 * ROW + 16;
     }
 
     // всё меню уменьшается, если не помещается на маленьком экране
     private float scale() {
-        return Math.min(1f, Math.min((width - 8f) / PANEL_W, (height - 8f) / (panelHeight() + 48)));
+        return Math.min(1f, Math.min((width - 8f) / PANEL_W, (height - 8f) / (panelHeight() + 70)));
     }
 
     private int viewWidth() { return (int) (width / scale()); }
     private int viewHeight() { return (int) (height / scale()); }
     private int left(int c) { return (viewWidth() - PANEL_W) / 2 + c * (COL + GAP); }
-    private int top() { return Math.max(4, (viewHeight() - panelHeight() - 48) / 2); }
+    private int top() { return Math.max(24, (viewHeight() - panelHeight() - 48) / 2); }
     private int swatchX(int i) { return viewWidth() / 2 - (COLORS.length * 18 - 4) / 2 + i * 18; }
     private int swatchY() { return top() + panelHeight() + 32; }
 
     private static boolean hasSettings(Module m) {
-        return m == Module.KILL_AURA || m.options().length > 0;
+        return m == Module.KILL_AURA || m == Module.INTERFACE || m.options().length > 0;
     }
 
     private boolean shown(Module m, String category) {
@@ -57,7 +52,12 @@ public class ClickGui extends Screen {
     }
 
     /** Элемент колонки; y отсчитывается от начала списка. */
-    private record Item(int x, int y, int w, int h, String text, boolean on, Module module, Runnable action) {}
+    private record Item(int x, int y, int w, int h, String text, boolean on, Module module, Runnable action,
+            java.util.function.DoubleConsumer slide, float value) {
+        Item(int x, int y, int w, int h, String text, boolean on, Module module, Runnable action) {
+            this(x, y, w, h, text, on, module, action, null, 0);
+        }
+    }
 
     private int viewport() { return panelHeight() - 24 - 16; }
 
@@ -89,6 +89,12 @@ public class ClickGui extends Screen {
             chipX += w + 2;
         }
 
+        void slider(String title, float value, java.util.function.DoubleConsumer change) {
+            label(title);
+            items.add(new Item(x + 8, y, COL - 16, 9, "", false, null, null, change, value));
+            y += 11;
+        }
+
         void choice(String title, String[] names, int selected, java.util.function.IntConsumer change) {
             label(title);
             for (int i = 0; i < names.length; i++) {
@@ -107,13 +113,37 @@ public class ClickGui extends Screen {
             if (!open.contains(m)) continue;
             if (m == Module.KILL_AURA) {
                 aura(col);
+            } else if (m == Module.INTERFACE) {
+                interfaceSettings(col);
             } else {
                 col.choice("Режим", m.options(), m.option, i -> m.option = i);
+                if (m == Module.AMBIENCE) {
+                    col.slider("Тонировка", Hud.tint, v -> Hud.tint = (float) v);
+                    col.slider("Виньетка", Hud.vignette, v -> Hud.vignette = (float) v);
+                }
             }
             col.endChips();
             col.y += 3;
         }
         return col.items;
+    }
+
+    private void interfaceSettings(Column col) {
+        col.label("Элементы");
+        for (int i = 0; i < Hud.NAMES.length; i++) {
+            int index = i;
+            col.chip(Hud.NAMES[i], Hud.shown[i], () -> Hud.shown[index] = !Hud.shown[index]);
+        }
+        col.endChips();
+        String[] titles = {"Оттенок", "Насыщенность", "Яркость"};
+        for (int i = 0; i < 3; i++) {
+            int index = i;
+            col.slider(titles[i], Hud.hsv[i], v -> {
+                Hud.hsv[index] = (float) v;
+                Hud.applyColor();
+                theme = CUSTOM;
+            });
+        }
     }
 
     private void aura(Column col) {
@@ -165,19 +195,40 @@ public class ClickGui extends Screen {
         scroll[c] = Math.max(0, Math.min(maxScroll(layout(c)), scroll[c] + amount));
     }
 
+    private static boolean light(int color) {
+        return ((color >> 16 & 255) * 3 + (color >> 8 & 255) * 6 + (color & 255)) / 10 > 180;
+    }
+
+    private void slider(DrawContext ctx, Item item, int y) {
+        int accent = COLORS[theme];
+        Ui.round(ctx, item.x, y + 3, item.w, 4, 2, 0xFF2A2A34);
+        ctx.fill(item.x, y + 3, item.x + (int) (item.w * item.value), y + 7, accent);
+        Ui.round(ctx, item.x + (int) ((item.w - 6) * item.value), y + 2, 6, 6, 3, 0xFFFFFFFF);
+    }
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         applyBlur();
-        ctx.fill(0, 0, width, height, 0x20000000);
+        ctx.fill(0, 0, width, height, 0x70000000);
         ctx.getMatrices().push();
         ctx.getMatrices().scale(scale(), scale(), 1);
-        int y = top(), h = panelHeight(), middle = viewWidth() / 2;
+        int y = top(), h = panelHeight(), middle = viewWidth() / 2, accent = COLORS[theme];
+        // снег на фоне
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 70; i++) {
+            int fx = Math.floorMod(i * 97 + (int) (Math.sin(now / 900.0 + i) * 8), viewWidth());
+            int fy = (int) Math.floorMod(i * 53 + now / (25 + i % 5 * 8), (long) viewHeight());
+            ctx.fill(fx, fy, fx + 1 + i % 2, fy + 1 + i % 2, 0xB0FFFFFF);
+        }
+        // карточка игрока над правой панелью
+        String name = client.getSession().getUsername();
+        int cardW = textRenderer.getWidth(name) + 16, cardX = left(4) + COL - cardW;
+        Ui.round(ctx, cardX, y - 20, cardW, 16, 6, 0xF0121218);
+        ctx.drawTextWithShadow(textRenderer, name, cardX + 8, y - 16, 0xFFFFFFFF);
         for (int c = 0; c < CATEGORIES.length; c++) {
             int x = left(c);
-            Ui.round(ctx, x, y, COL, h, 9, 0x70384668);
-            ctx.drawTextWithShadow(textRenderer, CATEGORIES[c], x + 8, y + 8, 0xFFFFFFFF);
-            ctx.drawTextWithShadow(textRenderer, ICONS[c], x + COL - 16, y + 8, 0xFFFFFFFF);
-            ctx.fill(x + 8, y + 20, x + COL - 8, y + 21, 0x30FFFFFF);
+            Ui.round(ctx, x, y, COL, h, 8, 0xF0121218);
+            ctx.drawCenteredTextWithShadow(textRenderer, ICONS[c] + " " + CATEGORIES[c], x + COL / 2, y + 8, 0xFFFFFFFF);
             var items = layout(c);
             int max = maxScroll(items);
             scroll[c] = Math.min(scroll[c], max);
@@ -185,22 +236,24 @@ public class ClickGui extends Screen {
                 int iy = y + 24 + item.y - scroll[c];
                 // элементы, не помещающиеся целиком, не рисуются
                 if (item.y < scroll[c] || item.y - scroll[c] + item.h > viewport()) continue;
-                boolean dark = item.on && theme == 1;
-                int textColor = dark ? 0xFF000000 : 0xFFFFFFFF;
                 if (item.module != null) {
-                    Ui.round(ctx, item.x, iy, item.w, item.h, 5,
-                            item.on ? COLORS[theme] & 0x00FFFFFF | 0x90000000 : 0x30101828);
-                    ctx.drawText(textRenderer, textRenderer.trimToWidth(item.text, item.w - 18),
-                            item.x + 4, iy + 3, textColor, !dark);
+                    Ui.round(ctx, item.x, iy, item.w, item.h, 5, 0xFF1A1A22);
+                    ctx.drawText(textRenderer, textRenderer.trimToWidth(item.text, item.w - 32),
+                            item.x + 4, iy + 4, item.on ? 0xFFFFFFFF : 0xFFB0B0BA, false);
+                    // переключатель
+                    int tx = item.x + item.w - 28;
+                    Ui.round(ctx, tx, iy + 4, 16, 8, 4, item.on ? accent : 0xFF2C2C36);
+                    Ui.round(ctx, tx + (item.on ? 9 : 1), iy + 5, 6, 6, 3, item.on ? 0xFFFFFFFF : 0xFF777784);
                     if (hasSettings(item.module)) {
-                        ctx.drawText(textRenderer, "...", item.x + item.w - 10, iy + 1,
-                                dark ? 0xFF404040 : 0x90FFFFFF, false);
+                        ctx.drawText(textRenderer, open.contains(item.module) ? "˄" : "˅",
+                                item.x + item.w - 8, iy + 4, 0xFF9090A0, false);
                     }
+                } else if (item.slide != null) {
+                    slider(ctx, item, iy);
                 } else if (item.action != null) {
-                    Ui.round(ctx, item.x, iy, item.w, item.h, 4,
-                            item.on ? COLORS[theme] & 0x00FFFFFF | 0xB0000000 : 0x50101828);
-                    ctx.drawText(textRenderer, textRenderer.trimToWidth(item.text, item.w - 4),
-                            item.x + 3, iy + 2, item.on ? textColor : 0xFFB8C0D0, false);
+                    Ui.round(ctx, item.x, iy, item.w, item.h, 4, item.on ? accent : 0xFF22222C);
+                    ctx.drawText(textRenderer, textRenderer.trimToWidth(item.text, item.w - 4), item.x + 3, iy + 2,
+                            !item.on ? 0xFF9C9CAA : light(accent) ? 0xFF000000 : 0xFFFFFFFF, false);
                 } else {
                     ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(item.text, item.w),
                             item.x, iy + 1, 0xFFE8ECF4);
@@ -213,17 +266,16 @@ public class ClickGui extends Screen {
                         scroll[c] < max ? 0xFFFFFFFF : 0x60FFFFFF);
             }
         }
-        Ui.round(ctx, middle - 70, y + h + 8, 140, 18, 7, 0xD0202028);
-        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Поиск по модулям" : search + "_",
-                middle - 62, y + h + 13, search.isEmpty() ? 0xFFB0B0BC : 0xFFFFFFFF);
+        Ui.round(ctx, middle - 70, y + h + 8, 140, 18, 7, 0xF0121218);
+        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "⌕ Найти модуль" : search + "_",
+                middle - 62, y + h + 13, search.isEmpty() ? 0xFF8A8A96 : 0xFFFFFFFF);
         // крестик рядом с поиском: в углу его закрывают кнопки лаунчера
         Ui.panel(ctx, middle + 76, y + h + 8, 18, 18, 0xF0C0394B);
         ctx.drawCenteredTextWithShadow(textRenderer, "X", middle + 85, y + h + 13, 0xFFFFFFFF);
         for (int i = 0; i < COLORS.length; i++) {
             int x = swatchX(i), sy = swatchY();
             if (i == theme) Ui.panel(ctx, x - 2, sy - 2, 18, 18, 0xFFFFFFFF);
-            Ui.panel(ctx, x, sy, 14, 14, i == theme ? COLORS[i] : COLORS[i] & 0xDDFFFFFF);
-            if (i == theme && theme == 1) ctx.fill(x + 5, sy + 5, x + 9, sy + 9, 0xFF000000);
+            Ui.panel(ctx, x, sy, 14, 14, COLORS[i]);
         }
         ctx.getMatrices().pop();
     }
@@ -250,16 +302,38 @@ public class ClickGui extends Screen {
         pressY = my;
         pressButton = button;
         dragged = 0;
+        sliding = null;
+        int c = columnAt(mx);
+        if (c >= 0) {
+            for (Item item : layout(c)) {
+                int iy = top() + 24 + item.y - scroll[c];
+                if (item.slide == null || item.y < scroll[c] || item.y - scroll[c] + item.h > viewport()) continue;
+                if (mx < item.x || mx >= item.x + item.w || my < iy - 1 || my >= iy + item.h + 1) continue;
+                sliding = item.slide;
+                slideX = item.x;
+                slideW = item.w;
+                slide(mx);
+                dragged = 100;
+            }
+        }
         return true;
     }
 
     @Override
     public boolean mouseDragged(double screenX, double screenY, int button, double dx, double dy) {
+        if (sliding != null) {
+            slide(screenX / scale());
+            return true;
+        }
         int c = columnAt(pressX);
         dragged += Math.abs(dy / scale());
         if (c < 0 || dragged < 5) return true;
         scrollBy(c, (int) Math.round(-dy / scale()));
         return true;
+    }
+
+    private void slide(double mx) {
+        sliding.accept(Math.max(0, Math.min(1, (mx - slideX) / slideW)));
     }
 
     @Override
@@ -271,6 +345,11 @@ public class ClickGui extends Screen {
 
     @Override
     public boolean mouseReleased(double screenX, double screenY, int button) {
+        if (sliding != null) {
+            sliding = null;
+            Commands.saveSettings();
+            return true;
+        }
         int c = columnAt(pressX);
         boolean tap = dragged < 5 && button == pressButton;
         dragged = 100;
@@ -287,7 +366,7 @@ public class ClickGui extends Screen {
             if (pressY < listTop + shownY || pressY >= listTop + shownY + item.h) continue;
             if (item.module != null) {
                 // «...» или правый клик раскрывают настройки
-                if (hasSettings(item.module) && (button == 1 || pressX >= item.x + item.w - 18)) {
+                if (hasSettings(item.module) && (button == 1 || pressX >= item.x + item.w - 11)) {
                     if (!open.remove(item.module)) open.add(item.module);
                 } else {
                     SimpleClient.toggle(item.module);

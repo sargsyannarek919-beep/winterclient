@@ -8,68 +8,43 @@ import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.text.Text;
 
 public class MainMenu extends Screen {
-    private static final String[][] BUTTONS = {
-            {"Одиночная игра", "Создать или продолжить мир"},
-            {"Сетевая игра", "Подключиться к серверу"},
-            {"Настройки", "Настройки игры"},
-            {"Выход", "Закрыть игру"}};
-    private static final int H = 34, GAP = 7;
+    private static final String[] BUTTONS = {"⌂  Singleplayer", "☺  Multiplayer", "⚙  Settings"};
 
     public MainMenu() { super(Text.literal("Simple Client")); }
 
-    private int buttonWidth() { return Math.min(260, width * 2 / 5); }
-    private int buttonX() { return width - buttonWidth() - 24; }
-    private int buttonY(int i) { return (height - 4 * H - 3 * GAP) / 2 + i * (H + GAP); }
+    private int buttonY(int i) { return height / 2 - 26 + i * 24; }
 
-    private boolean over(int i, double mx, double my) {
-        return mx >= buttonX() && mx < buttonX() + buttonWidth() && my >= buttonY(i) && my < buttonY(i) + H;
+    private boolean over(double mx, double my, int x, int y, int w) {
+        return mx >= x && mx < x + w && my >= y && my < y + 20;
     }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
-        ctx.fillGradient(0, 0, width, height, 0xFF141414, 0xFF000000);
-        ctx.drawTextWithShadow(textRenderer, "S I M P L E   C L I E N T", 24, 16, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(textRenderer, "Fabric · 1.21.4", 24, 28, 0xFF8A8A8A);
-
-        int card = Math.min(90, height / 3), cardY = height / 2 - card / 2, textX = 36 + card;
-        Ui.panel(ctx, 24, cardY, card, card, 0xFFFFFFFF);
-        Ui.panel(ctx, 26, cardY + 2, card - 4, card - 4, 0xFF000000);
-        big(ctx, "SP", 24 + card / 2 - textRenderer.getWidth("SP") * 3 / 2, height / 2 - 12, 0xFFFFFFFF);
-        big(ctx, "SIMPLE", textX, height / 2 - 30, 0xFFFFFFFF);
-        big(ctx, "CLIENT", textX, height / 2 - 2, 0xFF9A9A9A);
-        ctx.drawTextWithShadow(textRenderer, "Твой клиент. Твой стиль.", textX, height / 2 + 28, 0xFFB8B8B8);
-
+        ctx.fillGradient(0, 0, width, height, 0xFF101014, 0xFF060608);
+        int cx = width / 2;
+        ctx.drawCenteredTextWithShadow(textRenderer, "§dSP§r Simple Client", cx, height / 2 - 62, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.21.4", cx, height / 2 - 49, 0xFF777780);
         for (int i = 0; i < BUTTONS.length; i++) {
-            int x = buttonX(), y = buttonY(i), w = buttonWidth();
-            boolean hover = over(i, mx, my);
-            Ui.panel(ctx, x, y, w, H, hover ? 0xFFEDEDED : 0xFF181818);
-            ctx.drawText(textRenderer, BUTTONS[i][0], x + 14, y + 8, hover ? 0xFF000000 : 0xFFFFFFFF, false);
-            ctx.drawText(textRenderer, BUTTONS[i][1], x + 14, y + 20, hover ? 0xFF333333 : 0xFF777777, false);
-            ctx.drawText(textRenderer, ">", x + w - 16, y + 13, hover ? 0xFF000000 : 0xFFFFFFFF, false);
+            int w = i == 2 ? 126 : 150, y = buttonY(i);
+            boolean hover = over(mx, my, cx - 75, y, w);
+            Ui.round(ctx, cx - 75, y, w, 20, 7, hover ? 0xFF2C2C36 : 0xFF18181E);
+            ctx.drawCenteredTextWithShadow(textRenderer, BUTTONS[i], cx - 75 + w / 2, y + 6, hover ? 0xFFFFFFFF : 0xFFB8B8C0);
         }
-
-        Ui.panel(ctx, 24, height - 52, 160, 36, 0xFF181818);
-        Ui.panel(ctx, 30, height - 46, 24, 24, 0xFFFFFFFF);
-        String name = client.getSession().getUsername();
-        ctx.drawText(textRenderer, name.substring(0, Math.min(1, name.length())), 39, height - 38, 0xFF000000, false);
-        ctx.drawTextWithShadow(textRenderer, name, 62, height - 38, 0xFFFFFFFF);
-    }
-
-    private void big(DrawContext ctx, String text, int x, int y, int color) {
-        ctx.getMatrices().push();
-        ctx.getMatrices().translate(x, y, 0);
-        ctx.getMatrices().scale(3, 3, 1);
-        ctx.drawTextWithShadow(textRenderer, text, 0, 0, color);
-        ctx.getMatrices().pop();
+        // выход — маленькая кнопка рядом с настройками
+        boolean exit = over(mx, my, cx + 55, buttonY(2), 20);
+        Ui.round(ctx, cx + 55, buttonY(2), 20, 20, 7, exit ? 0xFF8A2E3A : 0xFF18181E);
+        ctx.drawCenteredTextWithShadow(textRenderer, "X", cx + 65, buttonY(2) + 6, 0xFFB8B8C0);
+        ctx.drawCenteredTextWithShadow(textRenderer, client.getSession().getUsername(), cx, buttonY(3) + 8, 0xFF55555F);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return false;
-        if (over(0, mx, my)) client.setScreen(new SelectWorldScreen(this));
-        else if (over(1, mx, my)) client.setScreen(new MultiplayerScreen(this));
-        else if (over(2, mx, my)) client.setScreen(new OptionsScreen(this, client.options));
-        else if (over(3, mx, my)) client.scheduleStop();
+        int x = width / 2 - 75;
+        if (over(mx, my, x, buttonY(0), 150)) client.setScreen(new SelectWorldScreen(this));
+        else if (over(mx, my, x, buttonY(1), 150)) client.setScreen(new MultiplayerScreen(this));
+        else if (over(mx, my, x, buttonY(2), 126)) client.setScreen(new OptionsScreen(this, client.options));
+        else if (over(mx, my, x + 130, buttonY(2), 20)) client.scheduleStop();
         else return false;
         return true;
     }

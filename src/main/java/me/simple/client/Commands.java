@@ -56,6 +56,18 @@ final class Commands {
         save(false);
     }
 
+    static Map<Module, String> binds() {
+        return BINDS;
+    }
+
+    // ник друга должен стоять в сообщении отдельным словом
+    static boolean fromFriend(String line) {
+        for (String word : line.split("[^a-z0-9_]+")) {
+            if (FRIENDS.contains(word)) return true;
+        }
+        return false;
+    }
+
     static boolean isFriend(String name) {
         return FRIENDS.contains(name.toLowerCase(Locale.ROOT));
     }
@@ -227,6 +239,7 @@ final class Commands {
         for (Module m : Module.values()) {
             if (m.options().length > 0) saved.setProperty("option." + m.name(), String.valueOf(m.option));
         }
+        saved.setProperty("hud", Hud.encode());
         saved.setProperty("glass.color", String.valueOf(ClickGui.theme));
         Aura.stored[Aura.profile] = Aura.encode();
         saved.setProperty("aura.profile", String.valueOf(Aura.profile));
@@ -266,6 +279,8 @@ final class Commands {
         // "aura" — настройки из прошлой версии, они переходят в первый профиль
         if (Aura.stored[Aura.profile] == null) Aura.stored[Aura.profile] = saved.getProperty("aura");
         if (Aura.stored[Aura.profile] != null) Aura.decode(Aura.stored[Aura.profile]);
+        Hud.applyColor();
+        Hud.decode(saved.getProperty("hud", ""));
         FRIENDS.clear();
         BINDS.clear();
         WAYS.clear();

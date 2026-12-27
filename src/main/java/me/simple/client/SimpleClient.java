@@ -8,6 +8,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.passive.AnimalEntity;
@@ -49,6 +50,16 @@ public class SimpleClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Effects.register();
+        // принимаются только запросы телепортации от друзей
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            var player = MinecraftClient.getInstance().player;
+            if (overlay || player == null || !Module.AUTO_TPACCEPT.enabled) return;
+            String line = message.getString().toLowerCase(java.util.Locale.ROOT);
+            if ((line.contains("телепорт") || line.contains("teleport") || line.contains("tpa"))
+                    && Commands.fromFriend(line)) {
+                player.networkHandler.sendChatCommand("tpaccept");
+            }
+        });
         Cosmetics.register();
         Commands.register();
         // кнопка в меню паузы, чтобы открыть ClickGUI без клавиатуры
@@ -77,12 +88,15 @@ public class SimpleClient implements ClientModInitializer {
                 ctx.fill(cx - size, cy, cx + size + 1, cy + 1, 0xFF9A96F0);
                 ctx.fill(cx, cy - size, cx + 1, cy + size + 1, 0xFF9A96F0);
             }
+            Hud.atmosphere(ctx);
             if (!Module.MODULE_LIST.enabled) return;
             var text = mc.textRenderer;
-            int y = 4;
+            // список справа сверху; ниже кнопок лаунчера
+            int y = 30;
             for (Module m : Module.values()) {
                 if (!m.enabled) continue;
-                ctx.drawTextWithShadow(text, m.title, 4, y, ClickGui.COLORS[ClickGui.theme]);
+                int x = ctx.getScaledWindowWidth() - text.getWidth(m.title) - 4;
+                ctx.drawTextWithShadow(text, m.title, x, y, ClickGui.COLORS[ClickGui.theme]);
                 y += 10;
             }
         });

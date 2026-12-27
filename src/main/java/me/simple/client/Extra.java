@@ -1,7 +1,14 @@
 package me.simple.client;
 
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import me.simple.client.mixin.MinecraftClientAccessor;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.particle.SimpleParticleType;
+import net.minecraft.screen.GenericContainerScreenHandler;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.text.Text;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -37,7 +44,8 @@ final class Extra {
         }
 
         // только на клиенте: сервер и другие игроки видят обычное время
-        if (Module.AMBIENCE.enabled) mc.world.setTime(mc.world.getTime(), new long[] {6000L, 13000L, 18000L}[Module.AMBIENCE.option], false);
+        atmosphere(mc, player);
+        misc(mc, player);
 
         boolean pick = mc.options.pickItemKey.isPressed();
         if (Module.CLICK_FRIEND.enabled && pick && !wasPick && mc.targetedEntity instanceof PlayerEntity target) {
@@ -56,6 +64,60 @@ final class Extra {
         wasUse = use;
 
         autoFish(mc, player);
+    }
+
+    private static boolean storm, died;
+    private static int ticks;
+
+    private static void atmosphere(MinecraftClient mc, ClientPlayerEntity player) {
+        int mode = Module.AMBIENCE.option;
+        boolean thunder = Module.AMBIENCE.enabled && mode == 7;
+        if (thunder || storm) {
+            mc.world.setRainGradient(thunder ? 1f : 0f);
+            mc.world.setThunderGradient(thunder ? 1f : 0f);
+            storm = thunder;
+        }
+        if (!Module.AMBIENCE.enabled) return;
+        long time = new long[] {23200L, 6000L, 18000L, 6000L, 13000L, 1000L, 11800L, 18000L}[mode];
+        mc.world.setTime(mc.world.getTime(), time, false);
+        SimpleParticleType type = switch (mode) {
+            case 3 -> ParticleTypes.SNOWFLAKE;
+            case 4 -> ParticleTypes.CRIMSON_SPORE;
+            case 5 -> ParticleTypes.CHERRY_LEAVES;
+            case 6 -> ParticleTypes.WAX_ON;
+            default -> null;
+        };
+        if (type == null) return;
+        for (int i = 0; i < 3; i++) {
+            mc.world.addParticle(type, player.getX() + (Math.random() - 0.5) * 16, player.getY() + 1 + Math.random() * 6,
+                    player.getZ() + (Math.random() - 0.5) * 16, 0, -0.02, 0);
+        }
+    }
+
+    private static void misc(MinecraftClient mc, ClientPlayerEntity player) {
+        ticks++;
+        boolean dead = player.getHealth() <= 0;
+        if (dead && !died && Module.DEATH_COORDS.enabled) {
+            player.sendMessage(Text.literal("§d[Simple] §fСмерть: " + player.getBlockX() + " "
+                    + player.getBlockY() + " " + player.getBlockZ()), false);
+        }
+        died = dead;
+        if (Module.FAST_EXP.enabled && player.getMainHandStack().isOf(Items.EXPERIENCE_BOTTLE)) {
+            ((MinecraftClientAccessor) mc).simple$setItemUseCooldown(0);
+        }
+        // берёт по одному предмету из открытого сундука
+        if (Module.CHEST_STEALER.enabled && ticks % 3 == 0 && mc.currentScreen instanceof GenericContainerScreen
+                && player.currentScreenHandler instanceof GenericContainerScreenHandler chest) {
+            for (int i = 0; i < chest.getRows() * 9; i++) {
+                if (!chest.getSlot(i).hasStack()) continue;
+                mc.interactionManager.clickSlot(chest.syncId, i, 0, SlotActionType.QUICK_MOVE, player);
+                break;
+            }
+        }
+        if (Module.TAPE_MOUSE.enabled && mc.currentScreen == null
+                && ticks % new int[] {40, 20, 10}[Module.TAPE_MOUSE.option] == 0) {
+            KeyBinding.onKeyPressed(KeyBindingHelper.getBoundKeyOf(mc.options.attackKey));
+        }
     }
 
     private static void autoFish(MinecraftClient mc, ClientPlayerEntity player) {
