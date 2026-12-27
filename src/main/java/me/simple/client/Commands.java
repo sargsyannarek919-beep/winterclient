@@ -224,6 +224,9 @@ final class Commands {
         if (modules) {
             for (Module m : Module.values()) saved.setProperty("module." + m.name(), String.valueOf(m.enabled));
         }
+        for (Module m : Module.values()) {
+            if (m.options().length > 0) saved.setProperty("option." + m.name(), String.valueOf(m.option));
+        }
         saved.setProperty("glass.color", String.valueOf(ClickGui.theme));
         Aura.stored[Aura.profile] = Aura.encode();
         saved.setProperty("aura.profile", String.valueOf(Aura.profile));
@@ -272,6 +275,14 @@ final class Commands {
         for (Module m : Module.values()) {
             String on = saved.getProperty("module." + m.name());
             if (on != null && Boolean.parseBoolean(on) != m.enabled) SimpleClient.toggle(m);
+            String option = saved.getProperty("option." + m.name());
+            if (option != null && m.options().length > 0) {
+                try {
+                    m.option = Math.floorMod(Integer.parseInt(option), m.options().length);
+                } catch (NumberFormatException e) {
+                    // остаётся значение по умолчанию
+                }
+            }
             String key = saved.getProperty("bind." + m.name());
             if (key != null && validKey(key)) BINDS.put(m, key);
         }

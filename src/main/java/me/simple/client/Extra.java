@@ -37,7 +37,7 @@ final class Extra {
         }
 
         // только на клиенте: сервер и другие игроки видят обычное время
-        if (Module.AMBIENCE.enabled) mc.world.setTime(mc.world.getTime(), 13000L, false);
+        if (Module.AMBIENCE.enabled) mc.world.setTime(mc.world.getTime(), new long[] {6000L, 13000L, 18000L}[Module.AMBIENCE.option], false);
 
         boolean pick = mc.options.pickItemKey.isPressed();
         if (Module.CLICK_FRIEND.enabled && pick && !wasPick && mc.targetedEntity instanceof PlayerEntity target) {
@@ -48,7 +48,7 @@ final class Extra {
         boolean use = mc.options.useKey.isPressed() && mc.currentScreen == null;
         if (Module.AIR_PLACE.enabled && use && !wasUse && player.getMainHandStack().getItem() instanceof BlockItem
                 && mc.crosshairTarget != null && mc.crosshairTarget.getType() == HitResult.Type.MISS) {
-            Vec3d point = player.getEyePos().add(player.getRotationVec(1f).multiply(4));
+            Vec3d point = player.getEyePos().add(player.getRotationVec(1f).multiply(3 + Module.AIR_PLACE.option));
             var hit = new BlockHitResult(point, Direction.UP, BlockPos.ofFloored(point), false);
             mc.interactionManager.interactBlock(player, Hand.MAIN_HAND, hit);
             player.swingHand(Hand.MAIN_HAND);
@@ -83,6 +83,7 @@ final class Extra {
     // стрелки вокруг прицела в сторону других игроков
     static void arrows(DrawContext ctx, MinecraftClient mc) {
         int cx = ctx.getScaledWindowWidth() / 2, cy = ctx.getScaledWindowHeight() / 2;
+        int radius = new int[] {30, 45, 70}[Module.ARROWS.option];
         for (PlayerEntity other : mc.world.getPlayers()) {
             if (other == mc.player || other.isSpectator()) continue;
             double dx = other.getX() - mc.player.getX(), dz = other.getZ() - mc.player.getZ();
@@ -91,7 +92,7 @@ final class Extra {
             ctx.getMatrices().push();
             ctx.getMatrices().translate(cx, cy, 0);
             ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(angle));
-            for (int i = 0; i < 5; i++) ctx.fill(-i, -45 + i, i + 1, -44 + i, color);
+            for (int i = 0; i < 5; i++) ctx.fill(-i, i - radius, i + 1, i - radius + 1, color);
             ctx.getMatrices().pop();
         }
     }

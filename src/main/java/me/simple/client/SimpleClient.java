@@ -40,7 +40,8 @@ import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 public class SimpleClient implements ClientModInitializer {
-    private static final double SPEED = 0.4;
+    private static final double[] SPEEDS = {0.3, 0.4, 0.6};
+    private static final float[] FLY_SPEEDS = {0.05f, 0.1f, 0.2f};
     private KeyBinding guiKey;
 
     @Override
@@ -66,8 +67,9 @@ public class SimpleClient implements ClientModInitializer {
             }
             if (Module.CROSSHAIR.enabled) {
                 int cx = ctx.getScaledWindowWidth() / 2, cy = ctx.getScaledWindowHeight() / 2;
-                ctx.fill(cx - 6, cy, cx + 7, cy + 1, 0xFF9A96F0);
-                ctx.fill(cx, cy - 6, cx + 1, cy + 7, 0xFF9A96F0);
+                int size = new int[] {3, 6, 10}[Module.CROSSHAIR.option];
+                ctx.fill(cx - size, cy, cx + size + 1, cy + 1, 0xFF9A96F0);
+                ctx.fill(cx, cy - size, cx + 1, cy + size + 1, 0xFF9A96F0);
             }
             if (!Module.MODULE_LIST.enabled) return;
             var text = mc.textRenderer;
@@ -87,6 +89,7 @@ public class SimpleClient implements ClientModInitializer {
         if (m == Module.FLY) {
             boolean creative = player.isCreative() || player.isSpectator();
             player.getAbilities().allowFlying = creative;
+            player.getAbilities().setFlySpeed(FLY_SPEEDS[0]);
             if (!creative) player.getAbilities().flying = false;
         }
         if (m == Module.FULL_BRIGHT) player.removeStatusEffect(StatusEffects.NIGHT_VISION);
@@ -109,7 +112,10 @@ public class SimpleClient implements ClientModInitializer {
         if (Module.AUTO_TOTEM.enabled) autoTotem(mc, player);
         if (Module.KILL_AURA.enabled && mc.currentScreen == null) killAura(mc, player);
         if (Module.SPEED.enabled) speed(player);
-        if (Module.FLY.enabled) player.getAbilities().allowFlying = true;
+        if (Module.FLY.enabled) {
+            player.getAbilities().allowFlying = true;
+            player.getAbilities().setFlySpeed(FLY_SPEEDS[Module.FLY.option]);
+        }
         if (Module.NO_FALL.enabled && player.fallDistance > 2) {
             player.networkHandler.sendPacket(new PlayerMoveC2SPacket.OnGroundOnly(true, false));
         }
@@ -128,7 +134,7 @@ public class SimpleClient implements ClientModInitializer {
             player.requestRespawn();
             mc.setScreen(null);
         }
-        if (Module.AUTO_LEAVE.enabled && player.isAlive() && player.getHealth() <= 6) {
+        if (Module.AUTO_LEAVE.enabled && player.isAlive() && player.getHealth() <= new int[] {4, 6, 10}[Module.AUTO_LEAVE.option]) {
             Module.AUTO_LEAVE.enabled = false;
             player.networkHandler.getConnection().disconnect(Text.literal("Auto Leave: мало здоровья"));
             return;
@@ -140,10 +146,10 @@ public class SimpleClient implements ClientModInitializer {
         if (Module.AUTO_JUMP.enabled && player.isOnGround() && player.input.movementForward > 0) player.jump();
         if (Module.NO_JUMP_DELAY.enabled) ((LivingEntityAccessor) player).simple$setJumpingCooldown(0);
 
-        if (Module.ANTI_AFK.enabled && ticks % 200 == 0) player.swingHand(Hand.MAIN_HAND);
+        if (Module.ANTI_AFK.enabled && ticks % new int[] {600, 200, 60}[Module.ANTI_AFK.option] == 0) player.swingHand(Hand.MAIN_HAND);
         if (Module.AUTO_ARMOR.enabled && ticks % 10 == 0) autoArmor(mc, player);
         if (Module.AIM_BOT.enabled && mc.currentScreen == null) {
-            LivingEntity target = findTarget(mc, player, 5.0);
+            LivingEntity target = findTarget(mc, player, new double[] {3, 5, 8}[Module.AIM_BOT.option]);
             if (target != null) aim(player, target);
         }
         if (Module.AUTO_TOOL.enabled && mc.options.attackKey.isPressed()
@@ -166,7 +172,7 @@ public class SimpleClient implements ClientModInitializer {
 
     private void autoEat(MinecraftClient mc, ClientPlayerEntity player) {
         int slot = -1;
-        if (Module.AUTO_GAPPLE.enabled && mc.currentScreen == null && player.getHealth() <= 10) {
+        if (Module.AUTO_GAPPLE.enabled && mc.currentScreen == null && player.getHealth() <= new int[] {6, 10, 14}[Module.AUTO_GAPPLE.option]) {
             for (int i = 0; i < 9; i++) {
                 ItemStack stack = player.getInventory().getStack(i);
                 if (stack.isOf(Items.GOLDEN_APPLE) || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)) {
@@ -175,7 +181,7 @@ public class SimpleClient implements ClientModInitializer {
                 }
             }
         }
-        if (slot < 0 && Module.AUTO_EAT.enabled && mc.currentScreen == null && player.getHungerManager().getFoodLevel() <= 14) {
+        if (slot < 0 && Module.AUTO_EAT.enabled && mc.currentScreen == null && player.getHungerManager().getFoodLevel() <= new int[] {6, 14, 19}[Module.AUTO_EAT.option]) {
             for (int i = 0; i < 9; i++) {
                 if (player.getInventory().getStack(i).contains(DataComponentTypes.FOOD)) {
                     slot = i;
@@ -316,7 +322,7 @@ public class SimpleClient implements ClientModInitializer {
         double yaw = Math.toRadians(player.getYaw());
         double x = side * Math.cos(yaw) - forward * Math.sin(yaw);
         double z = forward * Math.cos(yaw) + side * Math.sin(yaw);
-        Vec3d dir = new Vec3d(x, 0, z).normalize().multiply(SPEED);
+        Vec3d dir = new Vec3d(x, 0, z).normalize().multiply(SPEEDS[Module.SPEED.option]);
         player.setVelocity(dir.x, player.getVelocity().y, dir.z);
     }
 }

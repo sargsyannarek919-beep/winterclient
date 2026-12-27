@@ -21,9 +21,29 @@ public enum Module {
     public final String title;
     public final String category;
     public boolean enabled;
+    /** Номер выбранного значения из options(). */
+    public int option = 1;
 
     static {
         MODULE_LIST.enabled = true;
+        FLY.option = 0;
+    }
+
+    String[] options() {
+        return switch (this) {
+            case SPEED -> new String[] {"Минимум", "Средняя", "Максимум"};
+            case FLY -> new String[] {"Минимум", "Средняя", "Максимум"};
+            case AIM_BOT -> new String[] {"Дальность 3", "Дальность 5", "Дальность 8"};
+            case AUTO_LEAVE -> new String[] {"При 2 сердцах", "При 3 сердцах", "При 5 сердцах"};
+            case AUTO_EAT -> new String[] {"Голод 3 из 10", "Голод 7 из 10", "Почти сразу"};
+            case AUTO_GAPPLE -> new String[] {"При 3 сердцах", "При 5 сердцах", "При 7 сердцах"};
+            case ANTI_AFK -> new String[] {"Раз в 30 секунд", "Раз в 10 секунд", "Раз в 3 секунды"};
+            case AMBIENCE -> new String[] {"День", "Вечер", "Ночь"};
+            case CROSSHAIR -> new String[] {"Маленький", "Средний", "Большой"};
+            case ARROWS -> new String[] {"Близко к прицелу", "Средне", "Далеко"};
+            case AIR_PLACE -> new String[] {"Дистанция 3", "Дистанция 4", "Дистанция 5"};
+            default -> new String[0];
+        };
     }
 
     Module(String title, String category) {

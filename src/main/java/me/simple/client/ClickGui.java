@@ -23,6 +23,10 @@ public class ClickGui extends Screen {
     private int left(int c) { return (width - colWidth() * 5 - GAP * 4) / 2 + c * (colWidth() + GAP); }
     private int top() { return Math.max(8, (height - PANEL_H - 48) / 2); }
 
+    private static boolean hasSettings(Module m) {
+        return m == Module.KILL_AURA || m.options().length > 0;
+    }
+
     private boolean shown(Module m, String category) {
         return m.category.equals(category)
                 && m.title.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT));
@@ -47,9 +51,9 @@ public class ClickGui extends Screen {
                 // на белой теме текст включённой функции чёрный
                 int textColor = m.enabled && theme == 1 ? 0xFF000000 : 0xFFFFFFFF;
                 // тень нужна выключенным: на светлом небе белый текст иначе не читается
-                ctx.drawText(textRenderer, textRenderer.trimToWidth(m.title, w - 14),
+                ctx.drawText(textRenderer, textRenderer.trimToWidth(m.title, w - 20),
                         x + 8, by + 4, textColor, !(m.enabled && theme == 1));
-                if (m == Module.KILL_AURA) ctx.drawText(textRenderer, "...", x + w - 16, by + 3, textColor, false);
+                if (hasSettings(m)) ctx.drawText(textRenderer, "⋮", x + w - 11, by + 3, textColor, false);
             }
         }
         Ui.round(ctx, width / 2 - 70, y + PANEL_H + 8, 140, 18, 8, 0x50FFFFFF);
@@ -84,8 +88,8 @@ public class ClickGui extends Screen {
                 int by = top() + 24 + row++ * ROW;
                 if (mx >= x + 4 && mx < x + colWidth() - 4 && my >= by && my < by + ROW - 2) {
                     // правая часть кнопки или правый клик открывают настройки
-                    if (m == Module.KILL_AURA && (button == 1 || mx >= x + colWidth() - 24)) {
-                        client.setScreen(new AuraScreen(this));
+                    if (hasSettings(m) && (button == 1 || mx >= x + colWidth() - 22)) {
+                        client.setScreen(m == Module.KILL_AURA ? new AuraScreen(this) : new ModuleScreen(this, m));
                     } else {
                         SimpleClient.toggle(m);
                     }
