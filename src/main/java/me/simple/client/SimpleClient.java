@@ -28,6 +28,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -286,6 +287,7 @@ public class SimpleClient implements ClientModInitializer {
             return Aura.players && (Aura.naked || p.getArmor() > 0) && !p.isSpectator() && !p.isCreative()
                     && (Aura.friends || !Commands.isFriend(p.getGameProfile().getName()));
         }
+        if (e instanceof ArmorStandEntity) return Aura.stands;
         if (e instanceof Monster) return Aura.mobs;
         if (e instanceof MerchantEntity) return Aura.villagers;
         return e instanceof AnimalEntity && Aura.animals;
@@ -301,7 +303,7 @@ public class SimpleClient implements ClientModInitializer {
         if (Aura.pull) pull(player, target);
         // цель дальше дистанции атаки только отмечается
         if (target.getBoundingBox().squaredMagnitude(player.getEyePos()) > Aura.reach * Aura.reach) return;
-        if (Aura.noFood && player.isUsingItem()) return;
+        if (Aura.noFood && player.isUsingItem() && !(Aura.unpress && player.isBlocking())) return;
         attack(mc, player, target);
     }
 
@@ -349,6 +351,14 @@ public class SimpleClient implements ClientModInitializer {
         if (!Aura.hitShield && Module.KILL_AURA.enabled && target.isBlocking()) return;
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
         float cooldown = player.getAttackCooldownProgress(0.5f);
+        if (Module.KILL_AURA.enabled && Aura.oldPvp) {
+            // как в 1.8: без перезарядки, 10 ударов в секунду
+            if (ticks - lastHit < 2) return;
+            cooldown = 1f;
+        } else if (Module.KILL_AURA.enabled && Aura.tps
+                && ticks - lastHit < player.getAttackCooldownProgressPerTick() * 20 / Tps.value) {
+            return;
+        }
 
         // криты: в падении, не в воде, не на лестнице и не в полёте
         boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
@@ -377,6 +387,7 @@ public class SimpleClient implements ClientModInitializer {
 
     private void hit(MinecraftClient mc, ClientPlayerEntity player, LivingEntity target) {
         lastHit = ticks;
+        if (Aura.unpress && player.isBlocking()) mc.interactionManager.stopUsingItem(player);
         mc.interactionManager.attackEntity(player, target);
         player.swingHand(Hand.MAIN_HAND);
     }

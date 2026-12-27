@@ -6,6 +6,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -230,6 +231,35 @@ final class Commands {
         }
     }
 
+    private static Path slot(int n) {
+        return FILE.resolveSibling("simpleclient-cfg" + n + ".properties");
+    }
+
+    static boolean hasSlot(int n) {
+        return Files.exists(slot(n));
+    }
+
+    static String saveSlot(int n) {
+        try {
+            if (!save(true)) return "Ошибка записи";
+            Files.copy(FILE, slot(n), StandardCopyOption.REPLACE_EXISTING);
+            return "Сохранён " + n;
+        } catch (IOException e) {
+            return "Ошибка записи";
+        }
+    }
+
+    static String loadSlot(int n) {
+        if (!hasSlot(n)) return "Слот пуст";
+        try {
+            Files.copy(slot(n), FILE, StandardCopyOption.REPLACE_EXISTING);
+            load();
+            return "Загружен " + n;
+        } catch (IOException e) {
+            return "Ошибка чтения";
+        }
+    }
+
     // modules=true записывает и состояние функций (.cfg save)
     private static boolean save(boolean modules) {
         saved.stringPropertyNames().stream()
@@ -245,7 +275,8 @@ final class Commands {
         saved.setProperty("totem", Totem.encode());
         saved.setProperty("hudpos", HudLayout.encode());
         saved.setProperty("accounts", String.join(",", AccountScreen.recent));
-        saved.setProperty("glass.color", String.valueOf(ClickGui.theme));
+        saved.setProperty("accent", String.valueOf(ClickGui.theme));
+        saved.setProperty("gui.colors", ClickGui.back + "," + ClickGui.off + "," + ClickGui.ink);
         Aura.stored[Aura.profile] = Aura.encode();
         saved.setProperty("aura.profile", String.valueOf(Aura.profile));
         for (int i = 0; i < Aura.PROFILES.length; i++) {
@@ -271,9 +302,13 @@ final class Commands {
             return;
         }
         try {
-            ClickGui.theme = Math.floorMod(Integer.parseInt(saved.getProperty("glass.color", "1")), ClickGui.COLORS.length);
-        } catch (NumberFormatException e) {
-            ClickGui.theme = 1;
+            ClickGui.theme = Math.floorMod(Integer.parseInt(saved.getProperty("accent", "7")), ClickGui.COLORS.length);
+            String[] gui = saved.getProperty("gui.colors", "0,0,0").split(",");
+            ClickGui.back = Math.floorMod(Integer.parseInt(gui[0]), 4);
+            ClickGui.off = Math.floorMod(Integer.parseInt(gui[1]), 4);
+            ClickGui.ink = Math.floorMod(Integer.parseInt(gui[2]), 4);
+        } catch (RuntimeException e) {
+            ClickGui.theme = ClickGui.CUSTOM;
         }
         try {
             Aura.profile = Math.floorMod(Integer.parseInt(saved.getProperty("aura.profile", "0")), Aura.PROFILES.length);

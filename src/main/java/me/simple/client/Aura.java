@@ -17,6 +17,7 @@ final class Aura {
     static int focus;
     static boolean onlyJump;
     static boolean noContainer = true, noFood;
+    static boolean stands, unpress, tps, oldPvp;
     static int crits = 1, speed, priority, mark, profile;
     static boolean friends, pull, walls, hitShield = true;
     // дальше reach цель только отмечается, удары идут до reach
@@ -33,7 +34,8 @@ final class Aura {
     static String encode() {
         return players + "," + mobs + "," + animals + "," + villagers + "," + invisible + "," + sprintReset + ","
                 + priority + "," + crits + "," + 2 + "," + speed + "," + naked + "," + false + "," + mark + ","
-                + noContainer + "," + noFood + "," + focus + "," + onlyJump + "," + reach + "," + extra + "," + friends + "," + pull + "," + walls + "," + hitShield;
+                + noContainer + "," + noFood + "," + focus + "," + onlyJump + "," + reach + "," + extra + "," + friends + "," + pull + "," + walls + "," + hitShield
+                + "," + stands + "," + unpress + "," + tps + "," + oldPvp;
     }
 
     static void decode(String text) {
@@ -53,6 +55,10 @@ final class Aura {
         pull = a.length > 20 && Boolean.parseBoolean(a[20]);
         walls = a.length > 21 && Boolean.parseBoolean(a[21]);
         hitShield = a.length <= 22 || Boolean.parseBoolean(a[22]);
+        stands = a.length > 23 && Boolean.parseBoolean(a[23]);
+        unpress = a.length > 24 && Boolean.parseBoolean(a[24]);
+        tps = a.length > 25 && Boolean.parseBoolean(a[25]);
+        oldPvp = a.length > 26 && Boolean.parseBoolean(a[26]);
         friends = a.length > 19 && Boolean.parseBoolean(a[19]);
         speed = a.length > 9 ? number(a[9], SPEEDS.length, 0) : 0;
         boolean full = a.length >= 15;

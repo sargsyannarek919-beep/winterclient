@@ -7,17 +7,24 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public class ClickGui extends Screen {
-    private static final String[] CATEGORIES = {"Combat", "Movement", "Visuals", "Player", "Misc"};
-    private static final String[] ICONS = {"⚔", "✈", "☀", "☻", "✎"};
-    private static final int ROW = 17, GAP = 6, COL = 112;
-    private static final int PANEL_W = COL * 5 + GAP * 4;
+    private static final String[] CATEGORIES = {"Combat", "Movement", "Visuals", "Player", "Misc", "Custom", "Configs"};
+    private static final String[] ICONS = {"⚔", "»", "☀", "☻", "◆", "✎", "≡"};
+    private static final String[] TITLES = {"Combat", "Movement", "Render", "Player", "Misc", "Цвета", "Configs"};
+    private static final int[] BACKS = {0xE0121218, 0xE0000000, 0xE00E1830, 0xE01E102C};
+    private static final int[] OFFS = {0xD81A1A22, 0xD8000000, 0xD8162444, 0xD82C1A40};
+    private static final int[] TEXTS = {0xFFFFFFFF, 0xFFB8B8C4, 0xFFFFE27A, 0xFF9EE7FF};
+    private static final String[] TONES = {"Тёмный", "Чёрный", "Синий", "Фиолет"};
+    static int back, off, ink;
+    private static final int ROW = 18, GAP = 6, COL = 100;
+    private static final int PANEL_W = COL * 7 + GAP * 6;
     // фиолетовый, белый, синий, красный, зелёный, розовый, оранжевый
     static final int[] COLORS = {0xFF5B4A8F, 0xFFEDEDED, 0xFF2F6FD0, 0xFFC0394B, 0xFF2E9E62, 0xFFD0569A, 0xFFD9822B,
             0xFFB5A8F0};
     static final int CUSTOM = 7;
     private java.util.function.DoubleConsumer sliding;
     private int slideX, slideW;
-    static int theme = 1;
+    static int theme = CUSTOM;
+    private String status = "";
     private String search = "";
     private static final java.util.Set<Module> open = java.util.EnumSet.noneOf(Module.class);
     private final int[] scroll = new int[CATEGORIES.length];
@@ -27,7 +34,7 @@ public class ClickGui extends Screen {
     public ClickGui() { super(Text.literal("ClickGUI")); }
 
     private int panelHeight() {
-        return 24 + 10 * ROW + 16;
+        return 24 + 12 * ROW + 16;
     }
 
     // всё меню уменьшается, если не помещается на маленьком экране
@@ -38,9 +45,7 @@ public class ClickGui extends Screen {
     private int viewWidth() { return (int) (width / scale()); }
     private int viewHeight() { return (int) (height / scale()); }
     private int left(int c) { return (viewWidth() - PANEL_W) / 2 + c * (COL + GAP); }
-    private int top() { return Math.max(24, (viewHeight() - panelHeight() - 48) / 2); }
-    private int swatchX(int i) { return viewWidth() / 2 - (COLORS.length * 18 - 4) / 2 + i * 18; }
-    private int swatchY() { return top() + panelHeight() + 32; }
+    private int top() { return Math.max(26, (viewHeight() - panelHeight() - 40) / 2); }
 
     private static boolean hasSettings(Module m) {
         return m == Module.KILL_AURA || m == Module.AUTO_TOTEM || m == Module.INTERFACE || m == Module.SWING || m.options().length > 0;
@@ -106,9 +111,11 @@ public class ClickGui extends Screen {
 
     private java.util.List<Item> layout(int c) {
         Column col = new Column(left(c));
+        if (c == 5) colors(col);
+        if (c == 6) configs(col);
         for (Module m : Module.values()) {
             if (!shown(m, CATEGORIES[c])) continue;
-            col.items.add(new Item(col.x + 4, col.y, COL - 8, ROW - 1, m.title, m.enabled, m, null));
+            col.items.add(new Item(col.x + 2, col.y, COL - 4, ROW - 2, m.title, m.enabled, m, null));
             col.y += ROW;
             if (!open.contains(m)) continue;
             if (m == Module.KILL_AURA) {
@@ -181,46 +188,85 @@ public class ClickGui extends Screen {
         }
     }
 
+    private static int count(boolean... values) {
+        int n = 0;
+        for (boolean v : values) if (v) n++;
+        return n;
+    }
+
     private void aura(Column col) {
-        boolean[] targets = {Aura.players, Aura.mobs, Aura.animals, Aura.villagers, Aura.invisible, Aura.naked};
-        int count = 0;
-        for (boolean target : targets) {
-            if (target) count++;
-        }
-        col.label("Кого атаковать " + count + "/6");
-        col.chip("Игроков", Aura.players, () -> Aura.players = !Aura.players);
-        col.chip("Мобов", Aura.mobs, () -> Aura.mobs = !Aura.mobs);
-        col.chip("Животных", Aura.animals, () -> Aura.animals = !Aura.animals);
-        col.chip("Жителей", Aura.villagers, () -> Aura.villagers = !Aura.villagers);
-        col.chip("Невидимых", Aura.invisible, () -> Aura.invisible = !Aura.invisible);
-        col.chip("Голых", Aura.naked, () -> Aura.naked = !Aura.naked);
-        col.chip("Друзей", Aura.friends, () -> Aura.friends = !Aura.friends);
+        col.label("Тип таргета " + count(Aura.players, Aura.mobs, Aura.animals, Aura.villagers, Aura.invisible,
+                Aura.naked, Aura.friends, Aura.stands) + "/8");
+        col.chip("Игроки", Aura.players, () -> Aura.players = !Aura.players);
+        col.chip("Мобы", Aura.mobs, () -> Aura.mobs = !Aura.mobs);
+        col.chip("Животные", Aura.animals, () -> Aura.animals = !Aura.animals);
+        col.chip("Жители", Aura.villagers, () -> Aura.villagers = !Aura.villagers);
+        col.chip("Невидимые", Aura.invisible, () -> Aura.invisible = !Aura.invisible);
+        col.chip("Голые", Aura.naked, () -> Aura.naked = !Aura.naked);
+        col.chip("Друзья", Aura.friends, () -> Aura.friends = !Aura.friends);
+        col.chip("Стойки", Aura.stands, () -> Aura.stands = !Aura.stands);
+        col.slider(String.format("Дист. удара %.1f", Aura.reach), Aura.reach - 2,
+                v -> Aura.reach = 2 + Math.round(v * 10) / 10f);
+        col.slider(String.format("Дист. поиска %.1f", Aura.extra), Aura.extra / 2,
+                v -> Aura.extra = Math.round(v * 20) / 10f);
+        col.label("Настройки " + count(Aura.crits != 0, Module.SHIELD_BREAKER.enabled, Aura.unpress, Aura.noFood,
+                Aura.walls, Aura.tps, Aura.crits == 3, Aura.hitShield) + "/8");
+        col.chip("Только криты", Aura.crits != 0, () -> Aura.crits = Aura.crits != 0 ? 0 : 1);
+        col.chip("Ломать щит", Module.SHIELD_BREAKER.enabled, () -> SimpleClient.toggle(Module.SHIELD_BREAKER));
+        col.chip("Отжимать щит", Aura.unpress, () -> Aura.unpress = !Aura.unpress);
+        col.chip("Не бить если ешь", Aura.noFood, () -> Aura.noFood = !Aura.noFood);
+        col.chip("Игнор. стены", Aura.walls, () -> Aura.walls = !Aura.walls);
+        col.chip("Синхрон с ТПС", Aura.tps, () -> Aura.tps = !Aura.tps);
+        col.chip("Бить по щиту", Aura.hitShield, () -> Aura.hitShield = !Aura.hitShield);
+        col.chip("Крит с пробелом", Aura.crits == 3, () -> Aura.crits = Aura.crits == 3 ? 1 : 3);
+        col.choice("Режим критов", Aura.CRITS, Aura.crits, i -> Aura.crits = i);
+        col.label("ПвП");
+        col.chip("1.9", !Aura.oldPvp, () -> Aura.oldPvp = false);
+        col.chip("1.8", Aura.oldPvp, () -> Aura.oldPvp = true);
         col.choice("Приоритет по", Aura.PRIORITIES, Aura.priority, i -> Aura.priority = i);
         col.choice("Держать цель", Aura.FOCUS, Aura.focus, i -> Aura.focus = i);
         col.choice("Отображение цели", Aura.MARKS, Aura.mark, i -> Aura.mark = i);
-        col.label("Кружить вокруг цели");
+        col.label("Кружить вокруг");
         col.chip("Да", Aura.pull, () -> Aura.pull = true);
         col.chip("Нет", !Aura.pull, () -> Aura.pull = false);
-        col.label("Стены и щит");
-        col.chip("Бить через стены", Aura.walls, () -> Aura.walls = !Aura.walls);
-        col.chip("Бить через щит", Aura.hitShield, () -> Aura.hitShield = !Aura.hitShield);
-        col.chip("Ломать щит", Module.SHIELD_BREAKER.enabled, () -> SimpleClient.toggle(Module.SHIELD_BREAKER));
-        col.label("Только в прыжке");
-        col.chip("Да", Aura.onlyJump, () -> Aura.onlyJump = true);
-        col.chip("Нет", !Aura.onlyJump, () -> Aura.onlyJump = false);
-        col.label("Криты");
-        for (int i = 0; i < Aura.CRITS.length; i++) {
-            int value = i;
-            col.chip(Aura.CRITS[i], Aura.crits == i, () -> Aura.crits = value);
-        }
-        col.slider(String.format("Дистанция атаки %.1f", Aura.reach), Aura.reach - 2,
-                v -> Aura.reach = 2 + Math.round(v * 10) / 10f);
-        col.slider(String.format("Доп. поиск цели %.1f", Aura.extra), Aura.extra / 2,
-                v -> Aura.extra = Math.round(v * 20) / 10f);
-        col.label("Не бить если");
-        col.chip("Открыт сундук", Aura.noContainer, () -> Aura.noContainer = !Aura.noContainer);
-        col.chip("Ешь", Aura.noFood, () -> Aura.noFood = !Aura.noFood);
+        col.label("Ещё");
+        col.chip("Только в прыжке", Aura.onlyJump, () -> Aura.onlyJump = !Aura.onlyJump);
+        col.chip("Не в сундуке", Aura.noContainer, () -> Aura.noContainer = !Aura.noContainer);
         col.choice("Профиль", Aura.PROFILES, Aura.profile, Aura::select);
+    }
+
+    private void colors(Column col) {
+        col.label("Основной цвет");
+        String[] names = {"Фиолет", "Белый", "Синий", "Красный", "Зелёный", "Розовый", "Оранж", "Свой"};
+        for (int i = 0; i < names.length; i++) {
+            int value = i;
+            col.chip(names[i], theme == i, () -> theme = value);
+        }
+        col.endChips();
+        String[] titles = {"Оттенок", "Насыщенность", "Яркость"};
+        for (int i = 0; i < 3; i++) {
+            int index = i;
+            col.slider(titles[i], Hud.hsv[i], v -> {
+                Hud.hsv[index] = (float) v;
+                Hud.applyColor();
+                theme = CUSTOM;
+            });
+        }
+        col.choice("Цвет фона", TONES, back, i -> back = i);
+        col.choice("Выкл. модули", TONES, off, i -> off = i);
+        col.choice("Цвет текста", new String[] {"Белый", "Серый", "Жёлтый", "Голубой"}, ink, i -> ink = i);
+    }
+
+    private void configs(Column col) {
+        for (int i = 1; i <= 4; i++) {
+            int slot = i;
+            col.label("Конфиг " + i + (Commands.hasSlot(i) ? " ✔" : " (пусто)"));
+            col.chip("Сохранить", false, () -> status = Commands.saveSlot(slot));
+            col.chip("Загрузить", false, () -> status = Commands.loadSlot(slot));
+            col.endChips();
+            col.y += 4;
+        }
+        if (!status.isEmpty()) col.label(status);
     }
 
     private int maxScroll(java.util.List<Item> items) {
@@ -251,57 +297,73 @@ public class ClickGui extends Screen {
         Ui.round(ctx, item.x + (int) ((item.w - 6) * item.value), y + 2, 6, 6, 3, 0xFFFFFFFF);
     }
 
+    private int accentText(int accent) {
+        return light(accent) ? 0xFF000000 : 0xFFFFFFFF;
+    }
+
+    private static void snowCap(DrawContext ctx, int x, int y, int c) {
+        int shift = c * 13 % 30;
+        Ui.round(ctx, x + 4 + shift, y - 3, 42, 6, 3, 0xFFF2F6FF);
+        Ui.round(ctx, x + 12 + shift, y - 6, 20, 7, 3, 0xFFFFFFFF);
+        Ui.round(ctx, x + 40 + shift, y - 2, 18, 4, 2, 0xFFE4ECFA);
+    }
+
+    private void infoBar(DrawContext ctx) {
+        String text = "☻ " + client.getSession().getUsername();
+        var server = client.getCurrentServerEntry();
+        text += "   ≡ " + (server == null ? "одиночная игра" : server.address);
+        if (client.getNetworkHandler() != null && client.player != null) {
+            var entry = client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
+            if (entry != null) text += "   " + entry.getLatency() + " ms";
+        }
+        Ui.round(ctx, 6, 4, textRenderer.getWidth(text) + 16, 16, 6, BACKS[back]);
+        ctx.drawTextWithShadow(textRenderer, text, 14, 8, TEXTS[ink]);
+    }
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
-        applyBlur();
-        ctx.fill(0, 0, width, height, 0x70000000);
+        ctx.fill(0, 0, width, height, 0x50000000);
         ctx.getMatrices().push();
         ctx.getMatrices().scale(scale(), scale(), 1);
         int y = top(), h = panelHeight(), middle = viewWidth() / 2, accent = COLORS[theme];
-        // снег на фоне
-        long now = System.currentTimeMillis();
-        for (int i = 0; i < 70; i++) {
-            int fx = Math.floorMod(i * 97 + (int) (Math.sin(now / 900.0 + i) * 8), viewWidth());
-            int fy = (int) Math.floorMod(i * 53 + now / (25 + i % 5 * 8), (long) viewHeight());
-            ctx.fill(fx, fy, fx + 1 + i % 2, fy + 1 + i % 2, 0xB0FFFFFF);
-        }
-        // карточка игрока над правой панелью
-        String name = client.getSession().getUsername();
-        int cardW = textRenderer.getWidth(name) + 16, cardX = left(4) + COL - cardW;
-        Ui.round(ctx, cardX, y - 20, cardW, 16, 6, 0xF0121218);
-        ctx.drawTextWithShadow(textRenderer, name, cardX + 8, y - 16, 0xFFFFFFFF);
+        infoBar(ctx);
         for (int c = 0; c < CATEGORIES.length; c++) {
             int x = left(c);
-            Ui.round(ctx, x, y, COL, h, 8, 0xF0121218);
-            ctx.drawCenteredTextWithShadow(textRenderer, ICONS[c] + " " + CATEGORIES[c], x + COL / 2, y + 8, 0xFFFFFFFF);
             var items = layout(c);
             int max = maxScroll(items);
             scroll[c] = Math.min(scroll[c], max);
+            // фон колонки только под тем, что в ней есть
+            int used = 0;
+            for (Item item : items) used = Math.max(used, item.y + item.h);
+            Ui.round(ctx, x, y + 21, COL, Math.min(used, viewport()) + 6, 5, BACKS[back] & 0x00FFFFFF | 0x90000000);
+            Ui.round(ctx, x, y, COL, 18, 6, accent);
+            String title = ICONS[c] + " " + TITLES[c];
+            ctx.drawText(textRenderer, title, x + (COL - textRenderer.getWidth(title)) / 2, y + 5,
+                    accentText(accent), false);
+            snowCap(ctx, x, y, c);
             for (Item item : items) {
                 int iy = y + 24 + item.y - scroll[c];
                 // элементы, не помещающиеся целиком, не рисуются
                 if (item.y < scroll[c] || item.y - scroll[c] + item.h > viewport()) continue;
                 if (item.module != null) {
-                    Ui.round(ctx, item.x, iy, item.w, item.h, 5, 0xFF1A1A22);
-                    ctx.drawText(textRenderer, textRenderer.trimToWidth(item.text, item.w - 32),
-                            item.x + 4, iy + 4, item.on ? 0xFFFFFFFF : 0xFFB0B0BA, false);
-                    // переключатель
-                    int tx = item.x + item.w - 28;
-                    Ui.round(ctx, tx, iy + 4, 16, 8, 4, item.on ? accent : 0xFF2C2C36);
-                    Ui.round(ctx, tx + (item.on ? 9 : 1), iy + 5, 6, 6, 3, item.on ? 0xFFFFFFFF : 0xFF777784);
+                    Ui.round(ctx, item.x, iy, item.w, item.h, 5, item.on ? accent : OFFS[off]);
+                    int color = item.on ? accentText(accent) : TEXTS[ink];
+                    String label = textRenderer.trimToWidth(item.text, item.w - 14);
+                    ctx.drawText(textRenderer, label, item.x + (item.w - textRenderer.getWidth(label)) / 2, iy + 4,
+                            color, false);
                     if (hasSettings(item.module)) {
-                        ctx.drawText(textRenderer, open.contains(item.module) ? "˄" : "˅",
-                                item.x + item.w - 8, iy + 4, 0xFF9090A0, false);
+                        ctx.drawText(textRenderer, open.contains(item.module) ? "▴" : "▾",
+                                item.x + item.w - 9, iy + 4, color, false);
                     }
                 } else if (item.slide != null) {
                     slider(ctx, item, iy);
                 } else if (item.action != null) {
-                    Ui.round(ctx, item.x, iy, item.w, item.h, 4, item.on ? accent : 0xFF22222C);
+                    Ui.round(ctx, item.x, iy, item.w, item.h, 4, item.on ? accent : OFFS[off]);
                     ctx.drawText(textRenderer, textRenderer.trimToWidth(item.text, item.w - 4), item.x + 3, iy + 2,
-                            !item.on ? 0xFF9C9CAA : light(accent) ? 0xFF000000 : 0xFFFFFFFF, false);
+                            item.on ? accentText(accent) : 0xFFB0B0BC, false);
                 } else {
                     ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(item.text, item.w),
-                            item.x, iy + 1, 0xFFE8ECF4);
+                            item.x, iy + 1, TEXTS[ink]);
                 }
             }
             if (max > 0) {
@@ -311,17 +373,12 @@ public class ClickGui extends Screen {
                         scroll[c] < max ? 0xFFFFFFFF : 0x60FFFFFF);
             }
         }
-        Ui.round(ctx, middle - 70, y + h + 8, 140, 18, 7, 0xF0121218);
-        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "⌕ Найти модуль" : search + "_",
-                middle - 62, y + h + 13, search.isEmpty() ? 0xFF8A8A96 : 0xFFFFFFFF);
+        Ui.round(ctx, middle - 70, y + h + 8, 140, 18, 7, BACKS[back]);
+        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Search..." : search + "_",
+                middle - 62, y + h + 13, search.isEmpty() ? 0xFF8A8A96 : TEXTS[ink]);
         // крестик рядом с поиском: в углу его закрывают кнопки лаунчера
-        Ui.panel(ctx, middle + 76, y + h + 8, 18, 18, 0xF0C0394B);
-        ctx.drawCenteredTextWithShadow(textRenderer, "X", middle + 85, y + h + 13, 0xFFFFFFFF);
-        for (int i = 0; i < COLORS.length; i++) {
-            int x = swatchX(i), sy = swatchY();
-            if (i == theme) Ui.panel(ctx, x - 2, sy - 2, 18, 18, 0xFFFFFFFF);
-            Ui.panel(ctx, x, sy, 14, 14, COLORS[i]);
-        }
+        Ui.round(ctx, middle + 76, y + h + 8, 18, 18, 6, accent);
+        ctx.drawText(textRenderer, "X", middle + 82, y + h + 13, accentText(accent), false);
         ctx.getMatrices().pop();
     }
 
@@ -334,13 +391,6 @@ public class ClickGui extends Screen {
         if (mx >= middle + 76 && mx < middle + 94 && my >= searchY && my < searchY + 18) {
             close();
             return true;
-        }
-        for (int i = 0; i < COLORS.length; i++) {
-            if (mx >= swatchX(i) && mx < swatchX(i) + 14 && my >= swatchY() && my < swatchY() + 14) {
-                theme = i;
-                Commands.saveColor();
-                return true;
-            }
         }
         // нажатие по панели срабатывает при отпускании, чтобы список можно было тянуть пальцем
         pressX = mx;
@@ -411,7 +461,7 @@ public class ClickGui extends Screen {
             if (pressY < listTop + shownY || pressY >= listTop + shownY + item.h) continue;
             if (item.module != null) {
                 // «...» или правый клик раскрывают настройки
-                if (hasSettings(item.module) && (button == 1 || pressX >= item.x + item.w - 11)) {
+                if (hasSettings(item.module) && (button == 1 || pressX >= item.x + item.w - 16)) {
                     if (!open.remove(item.module)) open.add(item.module);
                 } else {
                     SimpleClient.toggle(item.module);
