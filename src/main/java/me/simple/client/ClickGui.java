@@ -32,6 +32,8 @@ public class ClickGui extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         ctx.fill(0, 0, width, height, 0x50000000);
         int y = top(), w = colWidth();
+        Ui.panel(ctx, width - 26, 6, 20, 20, 0xF0C0394B);
+        ctx.drawCenteredTextWithShadow(textRenderer, "X", width - 16, 12, 0xFFFFFFFF);
         for (int c = 0; c < CATEGORIES.length; c++) {
             int x = left(c);
             Ui.panel(ctx, x, y, w, PANEL_H, 0xF01E1A2B);
@@ -60,6 +62,11 @@ public class ClickGui extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        // крестик: на телефоне клавиши Esc может не быть
+        if (mx >= width - 28 && my < 28) {
+            close();
+            return true;
+        }
         for (int i = 0; i < COLORS.length; i++) {
             if (mx >= swatchX(i) && mx < swatchX(i) + 14 && my >= swatchY() && my < swatchY() + 14) {
                 theme = i;

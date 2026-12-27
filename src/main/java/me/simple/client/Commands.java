@@ -33,6 +33,8 @@ final class Commands {
     private static final Properties saved = new Properties();
     private static int[] gps;
 
+    static boolean openGui;
+
     static void register() {
         load();
         ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handle(message.trim()));
@@ -79,6 +81,7 @@ final class Commands {
         String command = a[0].toLowerCase(Locale.ROOT);
         String action = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "";
         switch (command) {
+            case ".gui" -> openGui = true;
             case ".friend" -> friend(a, action);
             case ".bind" -> bind(a, action);
             case ".gps" -> gps(a, action);

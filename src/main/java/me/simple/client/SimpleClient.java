@@ -8,6 +8,10 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -40,6 +44,13 @@ public class SimpleClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Commands.register();
+        // кнопка в меню паузы, чтобы открыть ClickGUI без клавиатуры
+        ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
+            if (screen instanceof GameMenuScreen) {
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("ClickGUI"),
+                        button -> mc.setScreen(new ClickGui())).dimensions(6, height - 26, 80, 20).build());
+            }
+        });
         guiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "ClickGUI", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "Simple Client"));
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
@@ -82,6 +93,11 @@ public class SimpleClient implements ClientModInitializer {
         if (player == null || mc.world == null) return;
 
         while (guiKey.wasPressed()) mc.setScreen(new ClickGui());
+        // открываем после того, как закроется чат
+        if (Commands.openGui && mc.currentScreen == null) {
+            Commands.openGui = false;
+            mc.setScreen(new ClickGui());
+        }
 
         Commands.tickBinds(mc);
         utilities(mc, player);
