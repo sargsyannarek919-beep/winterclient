@@ -33,7 +33,7 @@ final class Commands {
     private static final Properties saved = new Properties();
     private static int[] gps;
 
-    static boolean openGui;
+    static boolean openGui, openHud;
 
     static void register() {
         load();
@@ -106,6 +106,7 @@ final class Commands {
         String action = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "";
         switch (command) {
             case ".gui" -> openGui = true;
+            case ".hud" -> openHud = true;
             case ".friend" -> friend(a, action);
             case ".bind" -> bind(a, action);
             case ".gps" -> gps(a, action);
@@ -240,6 +241,7 @@ final class Commands {
             if (m.options().length > 0) saved.setProperty("option." + m.name(), String.valueOf(m.option));
         }
         saved.setProperty("hud", Hud.encode());
+        saved.setProperty("hudpos", HudLayout.encode());
         saved.setProperty("accounts", String.join(",", AccountScreen.recent));
         saved.setProperty("glass.color", String.valueOf(ClickGui.theme));
         Aura.stored[Aura.profile] = Aura.encode();
@@ -284,6 +286,7 @@ final class Commands {
         for (String name : saved.getProperty("accounts", "").split(",")) {
             if (!name.isEmpty()) AccountScreen.recent.add(name);
         }
+        HudLayout.decode(saved.getProperty("hudpos", ""));
         Hud.applyColor();
         Hud.decode(saved.getProperty("hud", ""));
         FRIENDS.clear();

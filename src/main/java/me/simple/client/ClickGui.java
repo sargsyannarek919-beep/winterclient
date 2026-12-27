@@ -134,6 +134,7 @@ public class ClickGui extends Screen {
             int index = i;
             col.chip(Hud.NAMES[i], Hud.shown[i], () -> Hud.shown[index] = !Hud.shown[index]);
         }
+        col.chip("» Двигать HUD «", false, () -> client.setScreen(new HudEditor()));
         col.endChips();
         String[] titles = {"Оттенок", "Насыщенность", "Яркость"};
         for (int i = 0; i < 3; i++) {
@@ -160,10 +161,10 @@ public class ClickGui extends Screen {
         col.chip("Невидимых", Aura.invisible, () -> Aura.invisible = !Aura.invisible);
         col.chip("Голых", Aura.naked, () -> Aura.naked = !Aura.naked);
         col.choice("Приоритет по", Aura.PRIORITIES, Aura.priority, i -> Aura.priority = i);
-        col.choice("Фокус", Aura.FOCUS, Aura.focus, i -> Aura.focus = i);
+        col.choice("Держать цель", Aura.FOCUS, Aura.focus, i -> Aura.focus = i);
         col.choice("Отображение цели", Aura.MARKS, Aura.mark, i -> Aura.mark = i);
-        col.label("Только криты");
-        for (int i = 1; i < Aura.CRITS.length; i++) {
+        col.label("Криты");
+        for (int i = 0; i < Aura.CRITS.length; i++) {
             int value = i;
             col.chip(Aura.CRITS[i], Aura.crits == i, () -> Aura.crits = value);
         }

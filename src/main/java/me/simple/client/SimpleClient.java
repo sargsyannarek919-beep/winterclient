@@ -93,12 +93,14 @@ public class SimpleClient implements ClientModInitializer {
             var text = mc.textRenderer;
             // список справа сверху; ниже кнопок лаунчера
             int y = 30;
+            HudLayout.push(ctx, 7);
             for (Module m : Module.values()) {
                 if (!m.enabled) continue;
                 int x = ctx.getScaledWindowWidth() - text.getWidth(m.title) - 4;
                 ctx.drawTextWithShadow(text, m.title, x, y, ClickGui.COLORS[ClickGui.theme]);
                 y += 10;
             }
+            HudLayout.pop(ctx);
         });
     }
 
@@ -125,6 +127,10 @@ public class SimpleClient implements ClientModInitializer {
 
         while (guiKey.wasPressed()) mc.setScreen(new ClickGui());
         // открываем после того, как закроется чат
+        if (Commands.openHud && mc.currentScreen == null) {
+            Commands.openHud = false;
+            mc.setScreen(new HudEditor());
+        }
         if (Commands.openGui && mc.currentScreen == null) {
             Commands.openGui = false;
             mc.setScreen(new ClickGui());
@@ -286,15 +292,14 @@ public class SimpleClient implements ClientModInitializer {
     }
 
     private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
-        // «Свободный» и «Фокус» держат одну цель, пока она жива и в радиусе
+        // «Держать цель»: одна цель, пока она жива и в радиусе
         LivingEntity target = Aura.focus != 0 && locked(mc, player) ? lockedTarget
                 : findTarget(mc, player, Aura.range());
         lockedTarget = target;
         if (target == null) return;
         auraTarget = target;
         if (Aura.noFood && player.isUsingItem()) return;
-        if (Aura.focus == 2) aim(player, target);
-        attack(mc, player, target);
+                attack(mc, player, target);
     }
 
     private boolean locked(MinecraftClient mc, ClientPlayerEntity player) {
@@ -323,9 +328,13 @@ public class SimpleClient implements ClientModInitializer {
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
         if (player.getAttackCooldownProgress(0.5f) < 1f) return;
 
-        // только криты: в падении, не в воде, не на лестнице и не в полёте
+        // криты: в падении, не в воде, не на лестнице и не в полёте
         boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
                 && !player.getAbilities().flying && !player.hasStatusEffect(StatusEffects.BLINDNESS);
+        if (Aura.crits == 0) {
+            hit(mc, player, target);
+            return;
+        }
         if (!canCrit || Aura.crits == 3 && !mc.options.jumpKey.isPressed()) return;
         if (player.isOnGround()) {
             if (Aura.crits == 2) player.jump();

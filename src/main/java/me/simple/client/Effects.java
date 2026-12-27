@@ -247,7 +247,11 @@ final class Effects {
                 }
             }
         }
-        if (Module.TARGET_HUD.enabled) targetHud(ctx, mc, since);
+        if (Module.TARGET_HUD.enabled) {
+            HudLayout.push(ctx, 8);
+            targetHud(ctx, mc, since);
+            HudLayout.pop(ctx);
+        }
     }
 
     private static void targetHud(DrawContext ctx, MinecraftClient mc, long since) {

@@ -56,18 +56,23 @@ final class Hud {
         var p = mc.player;
         var text = mc.textRenderer;
         if (shown[0]) {
+            HudLayout.push(ctx, 0);
             var entry = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(p.getUuid());
             String line = "§dSP§r Simple 1.21.4 | " + mc.getCurrentFps() + " FPS | "
                     + (entry == null ? 0 : entry.getLatency()) + " MS";
             Ui.round(ctx, 4, 3, text.getWidth(line) + 12, 14, 6, 0xC0101018);
             ctx.drawTextWithShadow(text, line, 10, 6, 0xFFFFFFFF);
+            HudLayout.pop(ctx);
         }
         if (shown[1]) {
+            HudLayout.push(ctx, 1);
             List<String> lines = new ArrayList<>();
             Commands.binds().forEach((m, key) -> lines.add(m.title + "  [" + key.toUpperCase(java.util.Locale.ROOT) + "]"));
             box(ctx, mc, "Keybinds", lines, 4, 22);
+            HudLayout.pop(ctx);
         }
         if (shown[2]) {
+            HudLayout.push(ctx, 2);
             List<String> lines = new ArrayList<>();
             for (var effect : p.getStatusEffects()) {
                 int seconds = effect.getDuration() / 20;
@@ -76,12 +81,16 @@ final class Hud {
                         + (effect.getAmplifier() + 1) + "  " + time);
             }
             box(ctx, mc, "Effects", lines, 104, 22);
+            HudLayout.pop(ctx);
         }
         if (shown[3]) {
+            HudLayout.push(ctx, 3);
             float left = p.getItemCooldownManager().getCooldownProgress(new ItemStack(Items.ENDER_PEARL), 0f);
             if (left > 0) box(ctx, mc, "Cooldowns", List.of("Жемчуг " + (int) (left * 100) + "%"), w / 2 - 48, 3);
+            HudLayout.pop(ctx);
         }
         if (shown[4]) {
+            HudLayout.push(ctx, 4);
             int x = w - 168, y = h - 82;
             Ui.round(ctx, x - 3, y - 3, 168, 60, 6, 0x90101018);
             for (int i = 9; i < 36; i++) {
@@ -90,14 +99,18 @@ final class Hud {
                 ctx.drawItem(stack, sx, sy);
                 ctx.drawStackOverlay(text, stack, sx, sy);
             }
+            HudLayout.pop(ctx);
         }
         if (shown[5]) {
+            HudLayout.push(ctx, 5);
             String line = String.format("XYZ %d %d %d  %.1f BPS", p.getBlockX(), p.getBlockY(), p.getBlockZ(),
                     Math.hypot(p.getX() - p.prevX, p.getZ() - p.prevZ) * 20);
             Ui.round(ctx, 4, h - 17, text.getWidth(line) + 12, 14, 6, 0xC0101018);
             ctx.drawTextWithShadow(text, line, 10, h - 14, 0xFFFFFFFF);
+            HudLayout.pop(ctx);
         }
         if (shown[6]) {
+            HudLayout.push(ctx, 6);
             EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
             for (int i = 0; i < slots.length; i++) {
                 var stack = p.getEquippedStack(slots[i]);
@@ -105,6 +118,7 @@ final class Hud {
                 ctx.drawItem(stack, w / 2 + 96 + i * 18, h - 20);
                 ctx.drawStackOverlay(text, stack, w / 2 + 96 + i * 18, h - 20);
             }
+            HudLayout.pop(ctx);
         }
     }
 
