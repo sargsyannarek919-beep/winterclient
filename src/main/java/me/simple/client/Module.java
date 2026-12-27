@@ -13,7 +13,7 @@ public enum Module {
     FIREWORK_ESP("Firework ESP", "Render"),
     INTERFACE("Interface", "Render"), TARGET_HUD("Target HUD", "Render"), HIT_MARKER("HitMarker", "Render"),
     KILL_EFFECT("Kill Effect", "Render"), CRIT_EFFECT("Crit Effect", "Render"),
-    JUMP_PARTICLES("Jump Particles", "Render"), PARTICLES("Particles", "Render"), TRAIL("Trail", "Render"),
+    JUMP_PARTICLES("Jump Particles", "Render"), TRAIL("Trails", "Render"),
     CHINA_HAT("China Hat", "Render"), MODULE_LIST("Module List", "Render"),
 
     ANTI_AFK("Anti AFK", "Player"), AUTO_ARMOR("Auto Armor", "Player"), AUTO_EAT("Auto Eat", "Player"),
@@ -46,8 +46,9 @@ public enum Module {
             case CROSSHAIR -> new String[] {"Маленький", "Средний", "Большой"};
             case ARROWS -> new String[] {"Близко к прицелу", "Средне", "Далеко"};
             case AIR_PLACE -> new String[] {"Дистанция 3", "Дистанция 4", "Дистанция 5"};
-            case KILL_EFFECT, CRIT_EFFECT, JUMP_PARTICLES -> new String[] {"Мало", "Средне", "Много"};
-            case PARTICLES -> new String[] {"Снег", "Огоньки", "Сердца"};
+            case CRIT_EFFECT, JUMP_PARTICLES -> new String[] {"Мало", "Средне", "Много"};
+            case KILL_EFFECT -> new String[] {"Молния", "Луч", "Кольца"};
+            case TRAIL -> new String[] {"Короткий", "Средний", "Длинный"};
             default -> new String[0];
         };
     }

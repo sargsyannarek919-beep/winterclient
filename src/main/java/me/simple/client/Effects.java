@@ -1,5 +1,10 @@
 package me.simple.client;
 
+import java.util.ArrayDeque;
+import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LightningEntity;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
@@ -19,7 +24,11 @@ final class Effects {
     private static LivingEntity lastHit;
     private static long hitTime;
     private static boolean wasOnGround = true;
-    private static int age;
+    private static final ArrayDeque<Vec3d> trail = new ArrayDeque<>();
+    private static Vec3d killPos;
+    private static long killTime;
+    private static LivingEntity shownTarget;
+    private static float shownHealth;
 
     static void register() {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
@@ -33,6 +42,21 @@ final class Effects {
                 }
             }
             return ActionResult.PASS;
+        });
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            var mc = MinecraftClient.getInstance();
+            if (mc.player == null || context.consumers() == null) return;
+            var matrices = context.matrixStack();
+            matrices.push();
+            Matrix4f m = matrices.peek().getPositionMatrix();
+            VertexConsumer out = context.consumers().getBuffer(RenderLayer.getDebugQuads());
+            Vec3d camera = context.camera().getPos();
+            // от первого лица лента закрывала бы обзор
+            if (Module.TRAIL.enabled && !mc.options.getPerspective().isFirstPerson()) {
+                drawTrail(out, m, camera, mc.player.getLerpedPos(context.tickCounter().getTickDelta(false)));
+            }
+            if (Module.KILL_EFFECT.enabled) drawKill(out, m, camera);
+            matrices.pop();
         });
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             var target = SimpleClient.auraTarget;
@@ -118,12 +142,11 @@ final class Effects {
 
     static void tick(MinecraftClient mc) {
         if (mc.isPaused()) return;
-        age++;
         var p = mc.player;
         // цель умерла в течение 5 секунд после удара
         if (lastHit != null && (lastHit.isDead() || System.currentTimeMillis() - hitTime > 5000)) {
             if (Module.KILL_EFFECT.enabled && lastHit.isDead()) {
-                burst(ParticleTypes.END_ROD, lastHit, new int[] {20, 60, 150}[Module.KILL_EFFECT.option], 0.4);
+                killEffect(mc, lastHit);
             }
             lastHit = null;
         }
@@ -138,14 +161,73 @@ final class Effects {
         }
         wasOnGround = onGround;
 
-        if (Module.PARTICLES.enabled && age % 2 == 0) {
-            SimpleParticleType type = new SimpleParticleType[] {
-                    ParticleTypes.SNOWFLAKE, ParticleTypes.END_ROD, ParticleTypes.HEART}[Module.PARTICLES.option];
-            mc.world.addParticle(type, p.getX() + (Math.random() - 0.5) * 14, p.getY() + 2 + Math.random() * 4,
-                    p.getZ() + (Math.random() - 0.5) * 14, 0, -0.03, 0);
+        if (Module.TRAIL.enabled) {
+            trail.addFirst(p.getPos());
+            int length = new int[] {10, 20, 40}[Module.TRAIL.option];
+            while (trail.size() > length) trail.removeLast();
+        } else {
+            trail.clear();
         }
-        if (Module.TRAIL.enabled && p.getVelocity().horizontalLengthSquared() > 0.005) {
-            mc.world.addParticle(ParticleTypes.END_ROD, p.getX(), p.getY() + 0.2, p.getZ(), 0, 0.01, 0);
+    }
+
+    private static void killEffect(MinecraftClient mc, LivingEntity dead) {
+        if (Module.KILL_EFFECT.option == 0) {
+            // молния только на своём экране, урона не наносит
+            var bolt = new LightningEntity(EntityType.LIGHTNING_BOLT, mc.world);
+            bolt.refreshPositionAfterTeleport(dead.getX(), dead.getY(), dead.getZ());
+            bolt.setCosmetic(true);
+            mc.world.addEntity(bolt);
+        } else {
+            killPos = dead.getPos();
+            killTime = System.currentTimeMillis();
+        }
+    }
+
+    // шлейф за игроком: лента, которая сужается и гаснет
+    private static void drawTrail(VertexConsumer out, Matrix4f m, Vec3d camera, Vec3d head) {
+        Vec3d previous = head;
+        int index = 0, size = trail.size();
+        for (Vec3d point : trail) {
+            int alpha = 170 * (size - index) / size;
+            int color = ClickGui.COLORS[ClickGui.theme] & 0x00FFFFFF | alpha << 24;
+            float height = 0.9f * (size - index) / size;
+            Vec3d a = previous.subtract(camera), b = point.subtract(camera);
+            if (a.squaredDistanceTo(b) < 16) {
+                out.vertex(m, (float) a.x, (float) a.y + 0.1f, (float) a.z).color(color);
+                out.vertex(m, (float) a.x, (float) a.y + 0.1f + height, (float) a.z).color(color);
+                out.vertex(m, (float) b.x, (float) b.y + 0.1f + height, (float) b.z).color(color);
+                out.vertex(m, (float) b.x, (float) b.y + 0.1f, (float) b.z).color(color);
+            }
+            previous = point;
+            index++;
+        }
+    }
+
+    // луч или расходящиеся кольца на месте убийства
+    private static void drawKill(VertexConsumer out, Matrix4f m, Vec3d camera) {
+        float age = (System.currentTimeMillis() - killTime) / 1200f;
+        if (killPos == null || age >= 1) return;
+        Vec3d at = killPos.subtract(camera);
+        int color = ClickGui.COLORS[ClickGui.theme] & 0x00FFFFFF | (int) (220 * (1 - age)) << 24;
+        float x = (float) at.x, y = (float) at.y, z = (float) at.z;
+        if (Module.KILL_EFFECT.option == 1) {
+            ring(out, m, x, y, z, 0.35f * (1 - age) + 0.05f, 12f, color);
+        } else {
+            for (int i = 0; i < 3; i++) {
+                ring(out, m, x, y + 0.3f + i * 0.6f, z, age * (2f - i * 0.4f), 0.08f, color);
+            }
+        }
+    }
+
+    private static void ring(VertexConsumer out, Matrix4f m, float x, float y, float z, float r, float h, int color) {
+        for (int i = 0; i < 32; i++) {
+            double a = Math.PI * 2 * i / 32, b = Math.PI * 2 * (i + 1) / 32;
+            float x1 = x + (float) Math.cos(a) * r, z1 = z + (float) Math.sin(a) * r;
+            float x2 = x + (float) Math.cos(b) * r, z2 = z + (float) Math.sin(b) * r;
+            out.vertex(m, x1, y, z1).color(color);
+            out.vertex(m, x1, y + h, z1).color(color);
+            out.vertex(m, x2, y + h, z2).color(color);
+            out.vertex(m, x2, y, z2).color(color);
         }
     }
 
@@ -178,18 +260,37 @@ final class Effects {
                 }
             }
         }
-        if (Module.TARGET_HUD.enabled) {
-            LivingEntity t = lastHit != null && since < 3000 ? lastHit
-                    : mc.targetedEntity instanceof LivingEntity living && !living.isInvisible() ? living : null;
-            if (t == null) return;
-            int x = w / 2 + 14, y = h / 2 + 14;
-            float part = Math.max(0, Math.min(1, t.getHealth() / t.getMaxHealth()));
-            Ui.round(ctx, x, y, 120, 36, 8, 0xB0101014);
-            ctx.drawTextWithShadow(text, text.trimToWidth(t.getName().getString(), 108), x + 6, y + 6,
-                    Commands.isFriend(t.getName().getString()) ? 0xFF55FF55 : 0xFFFFFFFF);
-            ctx.drawTextWithShadow(text, String.format("%.1f HP", t.getHealth()), x + 6, y + 17, 0xFFD0D0D8);
-            ctx.fill(x + 6, y + 30, x + 114, y + 32, 0xFF404048);
-            ctx.fill(x + 6, y + 30, x + 6 + (int) (108 * part), y + 32, accent);
+        if (Module.TARGET_HUD.enabled) targetHud(ctx, mc, since);
+    }
+
+    private static void targetHud(DrawContext ctx, MinecraftClient mc, long since) {
+        LivingEntity t = SimpleClient.auraTarget != null ? SimpleClient.auraTarget
+                : lastHit != null && since < 3000 ? lastHit
+                : mc.targetedEntity instanceof LivingEntity living && !living.isInvisible() ? living : null;
+        if (t == null) return;
+        var text = mc.textRenderer;
+        int accent = ClickGui.COLORS[ClickGui.theme];
+        int x = ctx.getScaledWindowWidth() / 2 + 14, y = ctx.getScaledWindowHeight() / 2 + 14;
+        float part = Math.max(0, Math.min(1, t.getHealth() / t.getMaxHealth()));
+        // полоска здоровья плавно догоняет настоящее значение
+        shownHealth = t == shownTarget ? shownHealth + (part - shownHealth) * 0.12f : part;
+        shownTarget = t;
+
+        Ui.round(ctx, x, y, 140, 44, 10, 0xC0141420);
+        if (t instanceof AbstractClientPlayerEntity player) {
+            PlayerSkinDrawer.draw(ctx, player.getSkinTextures(), x + 6, y + 6, 32);
+        } else {
+            Ui.round(ctx, x + 6, y + 6, 32, 32, 7, accent & 0x00FFFFFF | 0x60000000);
+            String name = t.getName().getString();
+            ctx.drawCenteredTextWithShadow(text, name.substring(0, Math.min(1, name.length())), x + 22, y + 18, 0xFFFFFFFF);
         }
+        String name = t.getName().getString();
+        ctx.drawTextWithShadow(text, text.trimToWidth(name, 90), x + 44, y + 7,
+                Commands.isFriend(name) ? 0xFF55FF55 : 0xFFFFFFFF);
+        ctx.drawTextWithShadow(text, String.format("%.1f HP  %.1f м", t.getHealth(), mc.player.distanceTo(t)),
+                x + 44, y + 19, 0xFFB8C0D0);
+        Ui.round(ctx, x + 44, y + 32, 90, 6, 3, 0xFF303040);
+        int bar = (int) (90 * shownHealth);
+        if (bar >= 6) Ui.round(ctx, x + 44, y + 32, bar, 6, 3, accent);
     }
 }
