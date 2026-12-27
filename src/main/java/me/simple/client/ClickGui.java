@@ -134,14 +134,10 @@ public class ClickGui extends Screen {
         col.chip("Без поворота", !Aura.aim, () -> Aura.aim = false);
         col.chip("Поворот", Aura.aim, () -> Aura.aim = true);
         col.choice("Отображение цели", Aura.MARKS, Aura.mark, i -> Aura.mark = i);
-        col.choice("Криты", Aura.CRITS, Aura.crits, i -> Aura.crits = i);
-        col.label("Сброс спринта");
-        col.chip("Да", Aura.sprintReset, () -> Aura.sprintReset = true);
-        col.chip("Нет", !Aura.sprintReset, () -> Aura.sprintReset = false);
-        col.label("Ударов в секунду");
-        for (int i = 0; i < Aura.SPEEDS.length; i++) {
+        col.label("Только криты");
+        for (int i = 1; i < Aura.CRITS.length; i++) {
             int value = i;
-            col.chip(i == 0 ? "Кулдаун" : String.valueOf(Aura.SPEEDS[i]), Aura.speed == i, () -> Aura.speed = value);
+            col.chip(Aura.CRITS[i], Aura.crits == i, () -> Aura.crits = value);
         }
         col.label("Дистанция");
         for (int i = 0; i < Aura.RANGES.length; i++) {

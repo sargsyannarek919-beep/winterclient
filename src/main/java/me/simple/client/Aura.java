@@ -11,11 +11,11 @@ final class Aura {
     // профили — это только сохранённые настройки пользователя
     static final String[] PROFILES = {"HolyWorld", "FunTime", "ReallyWorld", "SpookyTime"};
     static final String[] stored = new String[PROFILES.length];
-    private static final String DEFAULTS = "false,true,false,false,true,true,0,0,2,0,true,false,0,true,false";
+    private static final String DEFAULTS = "false,true,false,false,true,true,0,1,2,0,true,false,0,true,false";
 
     static boolean players, mobs = true, animals, villagers, invisible = true, naked = true, sprintReset = true;
     static boolean aim, noContainer = true, noFood;
-    static int crits, speed, priority, mark, profile;
+    static int crits = 1, speed, priority, mark, profile;
     static int range = 2;
 
     static double range() { return RANGES[range]; }
@@ -43,7 +43,8 @@ final class Aura {
         sprintReset = Boolean.parseBoolean(a[5]);
         // в прошлой версии здесь было true/false «по здоровью»
         priority = a[6].equals("true") ? 1 : number(a[6], PRIORITIES.length, 0);
-        crits = number(a[7], CRITS.length, 0);
+        // «Выкл» больше нет: аура бьёт только критами
+        crits = Math.max(1, number(a[7], CRITS.length, 1));
         range = number(a[8], RANGES.length, 2);
         speed = a.length > 9 ? number(a[9], SPEEDS.length, 0) : 0;
         boolean full = a.length >= 15;

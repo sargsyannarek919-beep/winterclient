@@ -3,13 +3,15 @@ package me.simple.client;
 public enum Module {
     KILL_AURA("Attack Aura", "Combat"), AIM_BOT("Aim Bot", "Combat"),
     AUTO_TOTEM("Auto Totem", "Combat"), AUTO_SWAP("Auto Swap", "Combat"),
+    TRIGGER_BOT("Trigger Bot", "Combat"), SHIELD_BREAKER("Shield Breaker", "Combat"),
+    AUTO_POTION("Auto Potion", "Combat"), QUICK_PEARL("Quick Pearl", "Combat"),
 
     SPEED("Speed", "Movement"), FLY("Flight", "Movement"), AIR_JUMP("Air Jump", "Movement"),
     AUTO_JUMP("Auto Jump", "Movement"), NO_JUMP_DELAY("No Jump Delay", "Movement"),
     NO_FALL("No Fall", "Movement"), GUI_MOVE("Gui Move", "Movement"), NO_PUSH("No Push", "Movement"), AUTO_SPRINT("Auto Sprint", "Movement"),
 
     FULL_BRIGHT("Full Bright", "Render"), PLAYER_ESP("Player ESP", "Render"),
-    ENTITY_ESP("Entity ESP", "Render"), CROSSHAIR("Crosshair", "Render"), AMBIENCE("Ambience", "Render"), ARROWS("Arrows", "Render"),
+    ENTITY_ESP("Entity ESP", "Render"), PVP_INFO("PvP Info", "Render"), CROSSHAIR("Crosshair", "Render"), AMBIENCE("Ambience", "Render"), ARROWS("Arrows", "Render"),
     FIREWORK_ESP("Firework ESP", "Render"),
     INTERFACE("Interface", "Render"), TARGET_HUD("Target HUD", "Render"), HIT_MARKER("HitMarker", "Render"),
     KILL_EFFECT("Kill Effect", "Render"), CRIT_EFFECT("Crit Effect", "Render"),
@@ -51,6 +53,7 @@ public enum Module {
             case KILL_EFFECT -> new String[] {"Молния", "Луч", "Кольца"};
             case SCARF -> new String[] {"Красный", "Синий", "Зелёный"};
             case PET -> new String[] {"Снеговик", "Пингвин", "Котик"};
+            case AUTO_POTION -> new String[] {"При 3 сердцах", "При 5 сердцах", "При 7 сердцах"};
             case TRAIL -> new String[] {"Короткий", "Средний", "Длинный"};
             default -> new String[0];
         };

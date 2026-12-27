@@ -68,6 +68,7 @@ public class SimpleClient implements ClientModInitializer {
             if (mc.player != null && mc.world != null) {
                 Commands.render(ctx, mc);
                 Effects.hud(ctx, mc);
+                Pvp.hud(ctx, mc);
                 if (Module.ARROWS.enabled) Extra.arrows(ctx, mc);
             }
             if (Module.CROSSHAIR.enabled) {
@@ -179,6 +180,9 @@ public class SimpleClient implements ClientModInitializer {
         }
         autoEat(mc, player);
         Extra.tick(mc, player);
+        Pvp.tick(mc, player);
+        // при включённой ауре Trigger Bot не нужен
+        if (Module.TRIGGER_BOT.enabled && !Module.KILL_AURA.enabled && mc.currentScreen == null) triggerBot(mc, player);
         Effects.tick(mc);
     }
 
@@ -272,34 +276,50 @@ public class SimpleClient implements ClientModInitializer {
         auraTarget = target;
         if (Aura.noFood && player.isUsingItem()) return;
         if (Aura.aim) aim(player, target);
-        if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
-        boolean space = mc.options.jumpKey.isPressed();
-        // режим «с пробелом»: без зажатого прыжка аура не бьёт
-        if (Aura.crits == 3 && !space) return;
-        if (Aura.speed == 0 || Aura.crits != 0) {
-            if (player.getAttackCooldownProgress(0.5f) < 1f) return;
-        } else if (ticks - lastHit < 20 / Aura.SPEEDS[Aura.speed]) {
-            return;
-        }
+        attack(mc, player, target);
+    }
 
-        // крит возможен только в падении: не на земле, не в воде и не на лестнице
-        boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
-                && !player.getAbilities().flying && !player.hasStatusEffect(StatusEffects.BLINDNESS);
-        boolean wantCrit = Aura.crits != 0;
-        if (wantCrit && canCrit) {
-            if (player.isOnGround()) {
-                if (Aura.crits == 2) player.jump();
+    private void triggerBot(MinecraftClient mc, ClientPlayerEntity player) {
+        if (!(mc.targetedEntity instanceof LivingEntity target) || !target.isAlive() || player.isUsingItem()) return;
+        if (target instanceof PlayerEntity p && Commands.isFriend(p.getGameProfile().getName())) return;
+        if (!(target instanceof PlayerEntity) && !(target instanceof Monster)) return;
+        attack(mc, player, target);
+    }
+
+    private void attack(MinecraftClient mc, ClientPlayerEntity player, LivingEntity target) {
+        // щит сбивается топором сразу, крит и перезарядка для этого не нужны
+        if (Module.SHIELD_BREAKER.enabled && target.isBlocking() && ticks - lastHit >= 10) {
+            for (int i = 0; i < 9; i++) {
+                if (!player.getInventory().getStack(i).isIn(ItemTags.AXES)) continue;
+                player.getInventory().selectedSlot = i;
+                hit(mc, player, target);
                 return;
             }
-            if (player.fallDistance <= 0) return;
         }
+        if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
+        if (player.getAttackCooldownProgress(0.5f) < 1f) return;
 
-        boolean resume = (Aura.sprintReset || wantCrit) && player.isSprinting();
+        // только криты: в падении, не в воде, не на лестнице и не в полёте
+        boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
+                && !player.getAbilities().flying && !player.hasStatusEffect(StatusEffects.BLINDNESS);
+        if (!canCrit || Aura.crits == 3 && !mc.options.jumpKey.isPressed()) return;
+        if (player.isOnGround()) {
+            if (Aura.crits == 2) player.jump();
+            return;
+        }
+        if (player.fallDistance <= 0) return;
+
+        // со спринтом сервер не засчитывает крит
+        boolean resume = player.isSprinting();
         if (resume) sprint(player, false);
+        hit(mc, player, target);
+        if (resume) sprint(player, true);
+    }
+
+    private void hit(MinecraftClient mc, ClientPlayerEntity player, LivingEntity target) {
         lastHit = ticks;
         mc.interactionManager.attackEntity(player, target);
         player.swingHand(Hand.MAIN_HAND);
-        if (resume) sprint(player, true);
     }
 
     private static void sprint(ClientPlayerEntity player, boolean on) {
