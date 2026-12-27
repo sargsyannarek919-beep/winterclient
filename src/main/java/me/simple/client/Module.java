@@ -14,7 +14,8 @@ public enum Module {
     INTERFACE("Interface", "Render"), TARGET_HUD("Target HUD", "Render"), HIT_MARKER("HitMarker", "Render"),
     KILL_EFFECT("Kill Effect", "Render"), CRIT_EFFECT("Crit Effect", "Render"),
     JUMP_PARTICLES("Jump Particles", "Render"), TRAIL("Trails", "Render"),
-    CHINA_HAT("China Hat", "Render"), MODULE_LIST("Module List", "Render"),
+    CHINA_HAT("China Hat", "Cosmetic"), SANTA_HAT("Santa Hat", "Cosmetic"), HALO("Halo", "Cosmetic"),
+    SCARF("Scarf", "Cosmetic"), PET("Pet", "Cosmetic"), MODULE_LIST("Module List", "Render"),
 
     ANTI_AFK("Anti AFK", "Player"), AUTO_ARMOR("Auto Armor", "Player"), AUTO_EAT("Auto Eat", "Player"),
     AUTO_RESPAWN("Auto Respawn", "Player"), AUTO_TOOL("Auto Tool", "Player"), AUTO_GAPPLE("Auto Eat GApple", "Player"),
@@ -48,6 +49,8 @@ public enum Module {
             case AIR_PLACE -> new String[] {"Дистанция 3", "Дистанция 4", "Дистанция 5"};
             case CRIT_EFFECT, JUMP_PARTICLES -> new String[] {"Мало", "Средне", "Много"};
             case KILL_EFFECT -> new String[] {"Молния", "Луч", "Кольца"};
+            case SCARF -> new String[] {"Красный", "Синий", "Зелёный"};
+            case PET -> new String[] {"Снеговик", "Пингвин", "Котик"};
             case TRAIL -> new String[] {"Короткий", "Средний", "Длинный"};
             default -> new String[0];
         };

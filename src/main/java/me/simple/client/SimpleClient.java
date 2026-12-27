@@ -49,6 +49,7 @@ public class SimpleClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Effects.register();
+        Cosmetics.register();
         Commands.register();
         // кнопка в меню паузы, чтобы открыть ClickGUI без клавиатуры
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
@@ -88,6 +89,9 @@ public class SimpleClient implements ClientModInitializer {
 
     public static void toggle(Module m) {
         m.enabled = !m.enabled;
+        // на голову надевается только что-то одно
+        var hats = java.util.List.of(Module.CHINA_HAT, Module.SANTA_HAT, Module.HALO);
+        if (m.enabled && hats.contains(m)) hats.forEach(hat -> hat.enabled = hat == m);
         var player = MinecraftClient.getInstance().player;
         if (m.enabled || player == null) return;
         if (m == Module.FLY) {
@@ -269,7 +273,10 @@ public class SimpleClient implements ClientModInitializer {
         if (Aura.noFood && player.isUsingItem()) return;
         if (Aura.aim) aim(player, target);
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
-        if (Aura.speed == 0) {
+        boolean space = mc.options.jumpKey.isPressed();
+        // режим «с пробелом»: без зажатого прыжка аура не бьёт
+        if (Aura.crits == 3 && !space) return;
+        if (Aura.speed == 0 || Aura.crits != 0) {
             if (player.getAttackCooldownProgress(0.5f) < 1f) return;
         } else if (ticks - lastHit < 20 / Aura.SPEEDS[Aura.speed]) {
             return;
@@ -278,8 +285,7 @@ public class SimpleClient implements ClientModInitializer {
         // крит возможен только в падении: не на земле, не в воде и не на лестнице
         boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
                 && !player.getAbilities().flying && !player.hasStatusEffect(StatusEffects.BLINDNESS);
-        // режим «с пробелом»: криты только пока зажат прыжок, иначе обычные удары
-        boolean wantCrit = Aura.crits != 0 && (Aura.crits != 3 || mc.options.jumpKey.isPressed());
+        boolean wantCrit = Aura.crits != 0;
         if (wantCrit && canCrit) {
             if (player.isOnGround()) {
                 if (Aura.crits == 2) player.jump();

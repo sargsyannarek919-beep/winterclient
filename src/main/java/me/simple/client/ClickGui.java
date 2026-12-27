@@ -7,10 +7,10 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public class ClickGui extends Screen {
-    private static final String[] CATEGORIES = {"Combat", "Movement", "Render", "Player", "Misc"};
-    private static final String[] ICONS = {"⚔", "✈", "☀", "☻", "✎"};
+    private static final String[] CATEGORIES = {"Combat", "Movement", "Render", "Player", "Misc", "Cosmetic"};
+    private static final String[] ICONS = {"⚔", "✈", "☀", "☻", "✎", "♥"};
     private static final int ROW = 14, GAP = 8, COL = 108;
-    private static final int PANEL_W = COL * 5 + GAP * 4;
+    private static final int PANEL_W = COL * 6 + GAP * 5;
     // фиолетовый, белый, синий, красный, зелёный, розовый, оранжевый
     static final int[] COLORS = {0xFF5B4A8F, 0xFFEDEDED, 0xFF2F6FD0, 0xFFC0394B, 0xFF2E9E62, 0xFFD0569A, 0xFFD9822B};
     static int theme = 1;
