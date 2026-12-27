@@ -67,6 +67,8 @@ public class SimpleClient implements ClientModInitializer {
             if (screen instanceof GameMenuScreen) {
                 Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("ClickGUI"),
                         button -> mc.setScreen(new ClickGui())).dimensions(6, height - 26, 80, 20).build());
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Двигать HUD"),
+                        button -> mc.setScreen(new HudEditor())).dimensions(6, height - 50, 80, 20).build());
             }
         });
         guiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(

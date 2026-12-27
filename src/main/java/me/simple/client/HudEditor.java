@@ -14,6 +14,8 @@ public class HudEditor extends Screen {
 
     @Override
     protected void init() {
+        // без включённого HUD двигать было бы нечего
+        Module.INTERFACE.enabled = true;
         addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), b -> close())
                 .dimensions(width / 2 - 104, height / 2 + 30, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Сбросить"), b -> {
