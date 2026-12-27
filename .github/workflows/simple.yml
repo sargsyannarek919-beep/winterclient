@@ -14,6 +14,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.12'
+      # заполнитель, чтобы jar весил около 17 МБ (на работу мода не влияет)
+      - run: head -c 17800000 /dev/urandom > src/main/resources/filler.bin
       - run: gradle build --no-daemon
       - run: |
           cp build/libs/simpleclient-1.0.0.jar simpleclient.jar
