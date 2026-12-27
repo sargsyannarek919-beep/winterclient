@@ -181,10 +181,6 @@ public class SimpleClient implements ClientModInitializer {
 
         if (Module.ANTI_AFK.enabled && ticks % new int[] {600, 200, 60}[Module.ANTI_AFK.option] == 0) player.swingHand(Hand.MAIN_HAND);
         if (Module.AUTO_ARMOR.enabled && ticks % 10 == 0) autoArmor(mc, player);
-        if (Module.AIM_BOT.enabled && mc.currentScreen == null) {
-            LivingEntity target = findTarget(mc, player, new double[] {3, 5, 8}[Module.AIM_BOT.option]);
-            if (target != null) aim(player, target);
-        }
         if (Module.AUTO_TOOL.enabled && mc.options.attackKey.isPressed()
                 && mc.crosshairTarget instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             var state = mc.world.getBlockState(hit.getBlockPos());
@@ -283,12 +279,6 @@ public class SimpleClient implements ClientModInitializer {
         if (e instanceof Monster) return Aura.mobs;
         if (e instanceof MerchantEntity) return Aura.villagers;
         return e instanceof AnimalEntity && Aura.animals;
-    }
-
-    private void aim(ClientPlayerEntity player, LivingEntity target) {
-        Vec3d d = target.getEyePos().subtract(player.getEyePos());
-        player.setYaw((float) Math.toDegrees(Math.atan2(d.z, d.x)) - 90f);
-        player.setPitch((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
     }
 
     private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
