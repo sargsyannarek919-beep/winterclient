@@ -32,8 +32,9 @@ public class ClickGui extends Screen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         ctx.fill(0, 0, width, height, 0x50000000);
         int y = top(), w = colWidth();
-        Ui.panel(ctx, width - 26, 6, 20, 20, 0xF0C0394B);
-        ctx.drawCenteredTextWithShadow(textRenderer, "X", width - 16, 12, 0xFFFFFFFF);
+        // крестик рядом с поиском: в углу его закрывают кнопки лаунчера
+        Ui.panel(ctx, width / 2 + 76, y + PANEL_H + 8, 18, 18, 0xF0C0394B);
+        ctx.drawCenteredTextWithShadow(textRenderer, "X", width / 2 + 85, y + PANEL_H + 13, 0xFFFFFFFF);
         for (int c = 0; c < CATEGORIES.length; c++) {
             int x = left(c);
             Ui.panel(ctx, x, y, w, PANEL_H, 0xF01E1A2B);
@@ -47,6 +48,7 @@ public class ClickGui extends Screen {
                 int textColor = !m.enabled ? 0xFFC9C4D8 : theme == 1 ? 0xFF000000 : 0xFFFFFFFF;
                 ctx.drawText(textRenderer, textRenderer.trimToWidth(m.title, w - 14),
                         x + 8, by + 4, textColor, false);
+                if (m == Module.KILL_AURA) ctx.drawText(textRenderer, "...", x + w - 16, by + 3, textColor, false);
             }
         }
         Ui.panel(ctx, width / 2 - 70, y + PANEL_H + 8, 140, 18, 0xF01E1A2B);
@@ -63,7 +65,7 @@ public class ClickGui extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         // крестик: на телефоне клавиши Esc может не быть
-        if (mx >= width - 28 && my < 28) {
+        if (mx >= width / 2 + 76 && mx < width / 2 + 94 && my >= top() + PANEL_H + 8 && my < top() + PANEL_H + 26) {
             close();
             return true;
         }
@@ -80,7 +82,12 @@ public class ClickGui extends Screen {
                 if (!shown(m, CATEGORIES[c])) continue;
                 int by = top() + 24 + row++ * ROW;
                 if (mx >= x + 4 && mx < x + colWidth() - 4 && my >= by && my < by + ROW - 2) {
-                    SimpleClient.toggle(m);
+                    // правая часть кнопки или правый клик открывают настройки
+                    if (m == Module.KILL_AURA && (button == 1 || mx >= x + colWidth() - 24)) {
+                        client.setScreen(new AuraScreen(this));
+                    } else {
+                        SimpleClient.toggle(m);
+                    }
                     return true;
                 }
             }

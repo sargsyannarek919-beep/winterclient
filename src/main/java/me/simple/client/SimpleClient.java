@@ -8,6 +8,9 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.entity.passive.AnimalEntity;
+import net.minecraft.entity.passive.MerchantEntity;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.screen.GameMenuScreen;
@@ -37,7 +40,6 @@ import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 public class SimpleClient implements ClientModInitializer {
-    private static final double AURA_RANGE = 3.0;
     private static final double SPEED = 0.4;
     private KeyBinding guiKey;
 
@@ -194,20 +196,29 @@ public class SimpleClient implements ClientModInitializer {
 
     private LivingEntity findTarget(MinecraftClient mc, ClientPlayerEntity player, double range) {
         LivingEntity target = null;
-        double best = range * range;
+        double best = Double.MAX_VALUE;
         for (Entity e : mc.world.getEntities()) {
             if (e == player || !(e instanceof LivingEntity living) || !living.isAlive()) continue;
-            boolean allowed = e instanceof Monster
-                    || (Module.AURA_PLAYERS.enabled && e instanceof PlayerEntity p && !p.isSpectator() && !p.isCreative());
-            if (!allowed || !player.canSee(e)) continue;
-            if (e instanceof PlayerEntity friend && Commands.isFriend(friend.getGameProfile().getName())) continue;
+            if (!wanted(living) || !player.canSee(e)) continue;
             double distance = player.squaredDistanceTo(e);
-            if (distance <= best) {
-                best = distance;
+            if (distance > range * range) continue;
+            double score = Aura.byHealth ? living.getHealth() : distance;
+            if (score < best) {
+                best = score;
                 target = living;
             }
         }
         return target;
+    }
+
+    private static boolean wanted(LivingEntity e) {
+        if (e.isInvisible() && !Aura.invisible) return false;
+        if (e instanceof PlayerEntity p) {
+            return Aura.players && !p.isSpectator() && !p.isCreative() && !Commands.isFriend(p.getGameProfile().getName());
+        }
+        if (e instanceof Monster) return Aura.mobs;
+        if (e instanceof MerchantEntity) return Aura.villagers;
+        return e instanceof AnimalEntity && Aura.animals;
     }
 
     private void aim(ClientPlayerEntity player, LivingEntity target) {
@@ -217,12 +228,33 @@ public class SimpleClient implements ClientModInitializer {
     }
 
     private void killAura(MinecraftClient mc, ClientPlayerEntity player) {
-        LivingEntity target = findTarget(mc, player, AURA_RANGE);
+        LivingEntity target = findTarget(mc, player, Aura.range());
         if (target == null) return;
         if (Module.AUTO_SWAP.enabled) selectBestWeapon(player);
         if (player.getAttackCooldownProgress(0.5f) < 1f) return;
+
+        // крит возможен только в падении: не на земле, не в воде и не на лестнице
+        boolean canCrit = !player.isTouchingWater() && !player.isClimbing() && !player.hasVehicle()
+                && !player.getAbilities().flying && !player.hasStatusEffect(StatusEffects.BLINDNESS);
+        if (Aura.crits != 0 && canCrit) {
+            if (player.isOnGround()) {
+                if (Aura.crits == 2) player.jump();
+                return;
+            }
+            if (player.fallDistance <= 0) return;
+        }
+
+        boolean resume = (Aura.sprintReset || Aura.crits != 0) && player.isSprinting();
+        if (resume) sprint(player, false);
         mc.interactionManager.attackEntity(player, target);
         player.swingHand(Hand.MAIN_HAND);
+        if (resume) sprint(player, true);
+    }
+
+    private static void sprint(ClientPlayerEntity player, boolean on) {
+        player.setSprinting(on);
+        player.networkHandler.sendPacket(new ClientCommandC2SPacket(player,
+                on ? ClientCommandC2SPacket.Mode.START_SPRINTING : ClientCommandC2SPacket.Mode.STOP_SPRINTING));
     }
 
     private void selectBestWeapon(ClientPlayerEntity player) {

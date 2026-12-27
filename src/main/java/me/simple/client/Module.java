@@ -1,7 +1,7 @@
 package me.simple.client;
 
 public enum Module {
-    KILL_AURA("Attack Aura", "Combat"), AURA_PLAYERS("Aura: Players", "Combat"), AIM_BOT("Aim Bot", "Combat"),
+    KILL_AURA("Attack Aura", "Combat"), AIM_BOT("Aim Bot", "Combat"),
     AUTO_TOTEM("Auto Totem", "Combat"), AUTO_SWAP("Auto Swap", "Combat"),
 
     SPEED("Speed", "Movement"), FLY("Flight", "Movement"), AIR_JUMP("Air Jump", "Movement"),

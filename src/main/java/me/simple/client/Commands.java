@@ -40,6 +40,10 @@ final class Commands {
         ClientSendMessageEvents.ALLOW_CHAT.register(message -> !handle(message.trim()));
     }
 
+    static void saveSettings() {
+        save(false);
+    }
+
     static void saveColor() {
         save(false);
     }
@@ -213,6 +217,8 @@ final class Commands {
             for (Module m : Module.values()) saved.setProperty("module." + m.name(), String.valueOf(m.enabled));
         }
         saved.setProperty("color", String.valueOf(ClickGui.theme));
+        saved.setProperty("aura", Aura.players + "," + Aura.mobs + "," + Aura.animals + "," + Aura.villagers + ","
+                + Aura.invisible + "," + Aura.sprintReset + "," + Aura.byHealth + "," + Aura.crits + "," + Aura.range);
         saved.setProperty("friends", String.join(",", FRIENDS));
         BINDS.forEach((m, key) -> saved.setProperty("bind." + m.name(), key));
         WAYS.forEach((name, p) -> saved.setProperty("way." + name, p.x + " " + p.y + " " + p.z + " " + p.dimension));
@@ -236,6 +242,22 @@ final class Commands {
             ClickGui.theme = Math.floorMod(Integer.parseInt(saved.getProperty("color", "0")), ClickGui.COLORS.length);
         } catch (NumberFormatException e) {
             ClickGui.theme = 0;
+        }
+        String[] aura = saved.getProperty("aura", "").split(",");
+        if (aura.length == 9) {
+            Aura.players = Boolean.parseBoolean(aura[0]);
+            Aura.mobs = Boolean.parseBoolean(aura[1]);
+            Aura.animals = Boolean.parseBoolean(aura[2]);
+            Aura.villagers = Boolean.parseBoolean(aura[3]);
+            Aura.invisible = Boolean.parseBoolean(aura[4]);
+            Aura.sprintReset = Boolean.parseBoolean(aura[5]);
+            Aura.byHealth = Boolean.parseBoolean(aura[6]);
+            try {
+                Aura.crits = Math.floorMod(Integer.parseInt(aura[7]), Aura.CRITS.length);
+                Aura.range = Math.floorMod(Integer.parseInt(aura[8]), Aura.RANGES.length);
+            } catch (NumberFormatException e) {
+                // остаются значения по умолчанию
+            }
         }
         FRIENDS.clear();
         BINDS.clear();
