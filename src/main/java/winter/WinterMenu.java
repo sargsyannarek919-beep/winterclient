@@ -8,10 +8,10 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.text.Text;
 
-/** Главное меню MR Meta Client. Фон и кнопки рисуются кодом. */
+/** Главное меню MetaClient1.1.1-0. Фон и кнопки рисуются кодом. */
 public class WinterMenu extends Screen {
     public WinterMenu() {
-        super(Text.literal("MR Meta Client"));
+        super(Text.literal("MetaClient1.1.1-0"));
     }
 
     // x, y, ширина: две длинные кнопки, две в ряд и выход
@@ -91,7 +91,7 @@ public class WinterMenu extends Screen {
                 ctx.drawTextWithShadow(textRenderer, icons[i], x + w - 14, y + 6, accent);
             }
         }
-        ctx.drawCenteredTextWithShadow(textRenderer, "MR Meta Client · не связан с Mojang", cx, height - 12, 0xFFB79BAB);
+        ctx.drawCenteredTextWithShadow(textRenderer, "MetaClient1.1.1-0 · не связан с Mojang", cx, height - 12, 0xFFB79BAB);
     }
 
     @Override

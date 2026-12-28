@@ -23,7 +23,7 @@ jobs:
           path: build/libs/*.jar
       # готовый jar в Releases: скачивается напрямую, без распаковки
       - run: |
-          cp build/libs/winterclient-1.0.0.jar winterclient.jar
-          gh release create "build-${{ github.run_number }}" winterclient.jar --title "${{ github.ref_name == 'main' && 'Winter Client' || 'MR Meta Client' }}" --notes "Fabric 1.21.4" --target "${{ github.sha }}" --latest=${{ github.ref_name == 'main' }}
+          cp build/libs/winterclient-1.0.0.jar MetaClient1.1.1-0.jar
+          gh release create "build-${{ github.run_number }}" MetaClient1.1.1-0.jar --title "${{ github.ref_name == 'main' && 'Winter Client' || 'MetaClient1.1.1-0' }}" --notes "Fabric 1.21.4" --target "${{ github.sha }}" --latest=${{ github.ref_name == 'main' }}
         env:
           GH_TOKEN: ${{ github.token }}

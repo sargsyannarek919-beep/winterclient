@@ -57,7 +57,7 @@ public class ClickGui extends Screen {
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, left * left * 40, 0);
         int y = top();
-        ctx.drawCenteredTextWithShadow(textRenderer, "◈ MR META CLIENT ◈", width / 2, y - 14, THEMES[theme]);
+        ctx.drawCenteredTextWithShadow(textRenderer, "◈ MetaClient1.1.1-0 ◈", width / 2, y - 14, THEMES[theme]);
         int bg = light ? 0xF2F9F2F6 : 0xF01F1824;
         int fg = light ? 0xFF2B1A25 : 0xFFF6EDF3;
         for (int c = 0; c < COLUMNS.length; c++) {

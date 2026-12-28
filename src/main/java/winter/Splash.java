@@ -4,7 +4,7 @@ import net.minecraft.client.gui.DrawContext;
 
 /** Экран запуска. Шрифт ещё не загружен, поэтому буквы собраны из квадратов. */
 public final class Splash {
-    private static final String TEXT = "MR META CLIENT";
+    private static final String TEXT = "METACLIENT1.1.1-0";
 
     private static String[] glyph(char c) {
         return switch (c) {
@@ -17,6 +17,10 @@ public final class Splash {
             case 'L' -> new String[] {"10000", "10000", "10000", "10000", "11111"};
             case 'I' -> new String[] {"11111", "00100", "00100", "00100", "11111"};
             case 'N' -> new String[] {"10001", "11001", "10101", "10011", "10001"};
+            case '1' -> new String[] {"00100", "01100", "00100", "00100", "01110"};
+            case '0' -> new String[] {"01110", "10001", "10001", "10001", "01110"};
+            case '.' -> new String[] {"00000", "00000", "00000", "00000", "00100"};
+            case '-' -> new String[] {"00000", "00000", "01110", "00000", "00000"};
             default -> null; // пробел
         };
     }
