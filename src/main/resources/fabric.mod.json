@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "winterclient",
   "version": "1.0.0",
-  "name": "Winter Client",
+  "name": "Meta Client",
   "environment": "client",
   "mixins": ["winterclient.mixins.json"],
   "entrypoints": { "client": ["winter.WinterClient"] },

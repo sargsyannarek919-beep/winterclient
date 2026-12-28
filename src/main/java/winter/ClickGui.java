@@ -14,9 +14,11 @@ public class ClickGui extends Screen {
             "Zoom", "SmoothCamera", "ViewModel", "SwingAnimations",
             "KillEffect", "SantaHat", "Halo", "Fireworks", "NightSky", "BlockOutline",
             "Crosshair", "Garland", "Notifications"};
-    // клик по заголовку меняет тему
-    private static final int[] THEMES = {0xFF4E3266, 0xFF2F7FB5, 0xFFB53F55, 0xFF2F9E6B};
+    // темы Meta: акцентный цвет
+    private static final String[] THEME_NAMES = {"Pink", "Blue", "Red", "Violet", "Toxis", "Turquoise"};
+    private static final int[] THEMES = {0xFFF59AC4, 0xFF7D92FF, 0xFFFF6B73, 0xFFA98BFF, 0xFF6CF25A, 0xFF35E6C0};
     private static int theme;
+    private static boolean light, deep = true;
     private static final String[] TITLES = {"Visuals", "World", "Player", "Interface"};
     // номера модулей из NAMES в каждой колонке
     private static final int[][] COLUMNS = {
@@ -55,38 +57,54 @@ public class ClickGui extends Screen {
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, left * left * 40, 0);
         int y = top();
-        ctx.drawCenteredTextWithShadow(textRenderer, "❄ WINTER ❄", width / 2, y - 14, 0xFF9FDCFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, "◈ META CLIENT ◈", width / 2, y - 14, THEMES[theme]);
+        int bg = light ? 0xF2F9F2F6 : 0xF01F1824;
+        int fg = light ? 0xFF2B1A25 : 0xFFF6EDF3;
         for (int c = 0; c < COLUMNS.length; c++) {
-            int x = left(c), w = colWidth();
-            panel(ctx, x, y, w, PANEL_H, 0xF01F1824);
-            ctx.drawCenteredTextWithShadow(textRenderer, TITLES[c], x + w / 2, y + 8, 0xFFF4FBFF);
-            ctx.fill(x + 8, y + 20, x + w - 8, y + 21, 0x30FFFFFF);
+            int x = left(c), w = colWidth(), cy = y + lift(c);
+            // объём: тень и торец панели в цвете темы
+            if (deep) {
+                panel(ctx, x + 7, cy + 8, w, PANEL_H, 0x60000000);
+                panel(ctx, x + 3, cy + 3, w, PANEL_H, darker(THEMES[theme]));
+            }
+            panel(ctx, x, cy, w, PANEL_H, bg);
+            label(ctx, TITLES[c], x + (w - textRenderer.getWidth(TITLES[c])) / 2, cy + 8, fg);
+            ctx.fill(x + 8, cy + 20, x + w - 8, cy + 21, THEMES[theme]);
             int row = 0;
             for (int i : COLUMNS[c]) {
                 if (!matches(i)) continue;
-                int by = y + 24 + row++ * ROW;
-                panel(ctx, x + 4, by, w - 8, ROW - 2, enabled(i) ? THEMES[theme] : 0xFF2A222F);
-                ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(NAMES[i], w - 14),
-                        x + 8, by + 4, enabled(i) ? 0xFFFFFFFF : 0xFFD8D0DE);
+                int by = cy + 24 + row++ * ROW;
+                panel(ctx, x + 4, by, w - 8, ROW - 2, enabled(i) ? THEMES[theme] : light ? 0xFFEADFE6 : 0xFF2A222F);
+                label(ctx, textRenderer.trimToWidth(NAMES[i], w - 14), x + 8, by + 4, enabled(i) ? 0xFF1C0D16 : fg);
             }
         }
-        panel(ctx, width / 2 - 70, y + PANEL_H + 6, 140, 18, 0xF01F1824);
-        ctx.drawTextWithShadow(textRenderer, search.isEmpty() ? "Поиск" : search + "_",
-                width / 2 - 62, y + PANEL_H + 11, search.isEmpty() ? 0xFF7F93AA : 0xFFFFFFFF);
+        int by = bottomRow();
+        panel(ctx, width / 2 - 154, by, 80, 18, THEMES[theme]);
+        label(ctx, THEME_NAMES[theme], width / 2 - 148, by + 5, 0xFF1C0D16);
+        panel(ctx, width / 2 - 70, by, 140, 18, bg);
+        label(ctx, search.isEmpty() ? "Поиск" : search + "_", width / 2 - 62, by + 5, search.isEmpty() ? 0xFF8F7F8A : fg);
+        panel(ctx, width / 2 + 74, by, 56, 18, bg);
+        label(ctx, light ? "Светлая" : "Тёмная", width / 2 + 80, by + 5, fg);
+        panel(ctx, width / 2 + 134, by, 24, 18, bg);
+        label(ctx, deep ? "3D" : "2D", width / 2 + 140, by + 5, fg);
         ctx.getMatrices().pop();
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (Math.abs(mx - width / 2.0) < 40 && my >= top() - 16 && my < top() - 2) {
-            theme = (theme + 1) % THEMES.length;
+        int row0 = bottomRow();
+        if (my >= row0 && my < row0 + 18) {
+            double dx = mx - width / 2.0;
+            if (dx >= -154 && dx < -74) theme = (theme + 1) % THEMES.length;
+            else if (dx >= 74 && dx < 130) light = !light;
+            else if (dx >= 134 && dx < 158) deep = !deep;
             return true;
         }
         for (int c = 0; c < COLUMNS.length; c++) {
             int x = left(c), row = 0;
             for (int i : COLUMNS[c]) {
                 if (!matches(i)) continue;
-                int by = top() + 24 + row++ * ROW;
+                int by = top() + lift(c) + 24 + row++ * ROW;
                 if (mx >= x + 4 && mx < x + colWidth() - 4 && my >= by && my < by + ROW - 2) {
                     toggle(i);
                     return true;
@@ -118,6 +136,23 @@ public class ClickGui extends Screen {
 
     private int top() {
         return Math.max(18, (height - PANEL_H - 24) / 2 + 8);
+    }
+
+    // в 3D колонки стоят дугой: крайние ниже средних
+    private int lift(int column) {
+        return deep ? (column == 0 || column == 3 ? 10 : 0) : 0;
+    }
+
+    private int bottomRow() {
+        return top() + PANEL_H + (deep ? 20 : 6);
+    }
+
+    private static int darker(int color) {
+        return 0xFF000000 | ((color & 0xFEFEFE) >> 1);
+    }
+
+    private void label(DrawContext ctx, String text, int x, int y, int color) {
+        ctx.drawText(textRenderer, text, x, y, color, false);
     }
 
     private int colWidth() {
