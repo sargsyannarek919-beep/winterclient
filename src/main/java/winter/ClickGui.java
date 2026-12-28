@@ -57,7 +57,7 @@ public class ClickGui extends Screen {
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, left * left * 40, 0);
         int y = top();
-        ctx.drawCenteredTextWithShadow(textRenderer, "◈ META CLIENT ◈", width / 2, y - 14, THEMES[theme]);
+        ctx.drawCenteredTextWithShadow(textRenderer, "◈ MR META CLIENT ◈", width / 2, y - 14, THEMES[theme]);
         int bg = light ? 0xF2F9F2F6 : 0xF01F1824;
         int fg = light ? 0xFF2B1A25 : 0xFFF6EDF3;
         for (int c = 0; c < COLUMNS.length; c++) {
@@ -101,6 +101,7 @@ public class ClickGui extends Screen {
             else if (dx >= -154 && dx < -74) theme = (theme + 1) % THEMES.length;
             else if (dx >= 74 && dx < 130) light = !light;
             else if (dx >= 134 && dx < 158) deep = !deep;
+            saveTheme();
             return true;
         }
         for (int c = 0; c < COLUMNS.length; c++) {
@@ -139,6 +140,35 @@ public class ClickGui extends Screen {
 
     private int top() {
         return Math.max(18, (height - PANEL_H - 24) / 2 + 8);
+    }
+
+    static void nextTheme() {
+        theme = (theme + 1) % THEMES.length;
+        saveTheme();
+    }
+
+    private static java.nio.file.Path themeFile() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("winterclient-theme.txt");
+    }
+
+    private static void saveTheme() {
+        try {
+            java.nio.file.Files.writeString(themeFile(), theme + " " + light + " " + deep);
+        } catch (java.io.IOException e) {
+            System.err.println("Meta Client: " + e);
+        }
+    }
+
+    static void loadTheme() {
+        try {
+            if (!java.nio.file.Files.exists(themeFile())) return;
+            String[] a = java.nio.file.Files.readString(themeFile()).trim().split(" ");
+            theme = Math.floorMod(Integer.parseInt(a[0]), THEMES.length);
+            light = Boolean.parseBoolean(a[1]);
+            deep = Boolean.parseBoolean(a[2]);
+        } catch (java.io.IOException | IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+            System.err.println("Meta Client: " + e);
+        }
     }
 
     static boolean deep() {

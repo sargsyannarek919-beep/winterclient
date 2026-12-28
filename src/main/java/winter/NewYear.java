@@ -80,7 +80,7 @@ public final class NewYear {
 
     /** Название клиента и ник с переливающимся цветом. */
     public static void watermark(DrawContext ctx, MinecraftClient mc, int x, int y) {
-        String text = "❄ Winter Client | " + mc.getSession().getUsername();
+        String text = "◈ MR Meta Client | " + mc.getSession().getUsername();
         double time = System.currentTimeMillis() / 250.0;
         for (int i = 0; i < text.length(); i++) {
             String c = String.valueOf(text.charAt(i));

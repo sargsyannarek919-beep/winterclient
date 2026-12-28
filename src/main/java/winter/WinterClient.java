@@ -21,6 +21,7 @@ public class WinterClient implements ClientModInitializer {
         KeyBinding open = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.winterclient.gui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.winterclient"));
 
+        ClickGui.loadTheme();
         Visuals.register();
         ChinaHat.register();
         Commands.register();
