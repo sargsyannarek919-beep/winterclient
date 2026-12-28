@@ -4,11 +4,16 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.sound.SoundEvents;
+import winter.mixin.OverlayTextureAccessor;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.ActionResult;
 
 public final class Visuals {
     public static boolean targetHud = true, jumpCircle, chinaHat, trail, hitSnow, particles, killEffect, santaHat, halo;
+    public static boolean hitColor, targetRing;
+    private static int overlayColor = 0xB2FF0000; // ванильный красный
     private static LivingEntity lastHit;
     private static int lastHitAge;
     private static boolean wasOnGround = true;
@@ -35,6 +40,18 @@ public final class Visuals {
         if (mc.player == null || mc.world == null || mc.isPaused()) return;
         age++;
         var p = mc.player;
+        tickHitColor(mc);
+        // кольцо крутится вокруг цели, только пока её видно
+        if (targetRing && lastHit != null && lastHit.isAlive() && !lastHit.isInvisible() && p.canSee(lastHit)) {
+            var dust = new DustParticleEffect(ClickGui.accent() & 0xFFFFFF, 0.8f);
+            double h = lastHit.getHeight() * (0.5 + 0.5 * Math.sin(age * 0.2));
+            double r = lastHit.getWidth() * 0.9;
+            for (int i = 0; i < 3; i++) {
+                double a = age * 0.35 + Math.PI * 2 * i / 3;
+                mc.world.addParticle(dust, lastHit.getX() + Math.cos(a) * r, lastHit.getY() + h,
+                        lastHit.getZ() + Math.sin(a) * r, 0, 0, 0);
+            }
+        }
         // эффект, только если цель умерла в течение 5 секунд после удара
         if (lastHit != null && (lastHit.isDead() || age - lastHitAge > 100)) {
             if (killEffect && lastHit.isDead()) {
@@ -43,6 +60,14 @@ public final class Visuals {
                             lastHit.getX(), lastHit.getY() + 1, lastHit.getZ(),
                             (Math.random() - 0.5) * 0.4, Math.random() * 0.4, (Math.random() - 0.5) * 0.4);
                 }
+                // расходящееся кольцо и спираль в цвете темы
+                var dust = new DustParticleEffect(ClickGui.accent() & 0xFFFFFF, 1.6f);
+                for (int i = 0; i < 80; i++) {
+                    double a = i * 0.32, r = 0.3 + i * 0.012;
+                    mc.world.addParticle(dust, lastHit.getX() + Math.cos(a) * r, lastHit.getY() + i * 0.04,
+                            lastHit.getZ() + Math.sin(a) * r, 0, 0, 0);
+                }
+                p.playSound(SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, 0.4f, 1.6f);
             }
             lastHit = null;
         }
@@ -62,6 +87,20 @@ public final class Visuals {
         if (trail && p.getVelocity().horizontalLengthSquared() > 0.005) {
             mc.world.addParticle(ParticleTypes.SNOWFLAKE, p.getX(), p.getY() + 0.2, p.getZ(), 0, 0.01, 0);
         }
+    }
+
+    // перекрашивает вспышку урона: верхняя половина оверлей-текстуры
+    private static void tickHitColor(MinecraftClient mc) {
+        int color = hitColor ? 0x90000000 | (ClickGui.accent() & 0xFFFFFF) : 0xB2FF0000;
+        if (color == overlayColor) return;
+        var texture = ((OverlayTextureAccessor) mc.gameRenderer.getOverlayTexture()).winter$texture();
+        var image = texture.getImage();
+        if (image == null) return;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 16; x++) image.setColorArgb(x, y, color);
+        }
+        texture.upload();
+        overlayColor = color;
     }
 
     private static void ring(MinecraftClient mc, double y, double radius, int points, double speed) {

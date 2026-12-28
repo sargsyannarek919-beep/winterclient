@@ -13,7 +13,7 @@ public class ClickGui extends Screen {
             "ArmorHUD", "Keystrokes", "Ping", "ModuleList",
             "Zoom", "SmoothCamera", "ViewModel", "SwingAnimations",
             "KillEffect", "SantaHat", "Halo", "Fireworks", "NightSky", "BlockOutline",
-            "Crosshair", "Garland", "Notifications"};
+            "Crosshair", "Garland", "Notifications", "HitColor", "TargetRing", "CPS", "Potions"};
     // темы Meta: акцентный цвет
     private static final String[] THEME_NAMES = {"Pink", "Blue", "Red", "Violet", "Toxis", "Turquoise"};
     private static final int[] THEMES = {0xFFF59AC4, 0xFF7D92FF, 0xFFFF6B73, 0xFFA98BFF, 0xFF6CF25A, 0xFF35E6C0};
@@ -22,7 +22,7 @@ public class ClickGui extends Screen {
     private static final String[] TITLES = {"Visuals", "World", "Player", "Interface"};
     // номера модулей из NAMES в каждой колонке
     private static final int[][] COLUMNS = {
-            {4, 5, 18, 19, 6, 7, 17}, {0, 8, 20, 21, 22}, {1, 13, 14, 15, 16}, {2, 3, 9, 10, 11, 12, 23, 24, 25}};
+            {4, 5, 18, 19, 6, 7, 17, 26, 27}, {0, 8, 20, 21, 22}, {1, 13, 14, 15, 16, 28, 29}, {2, 3, 9, 10, 11, 12, 23, 24, 25}};
     private static final int ROW = 18, GAP = 6, PANEL_H = 24 + 9 * ROW + 4;
     private final long opened = System.currentTimeMillis();
     private String search = "";
@@ -138,6 +138,10 @@ public class ClickGui extends Screen {
         return Math.max(18, (height - PANEL_H - 24) / 2 + 8);
     }
 
+    static int accent() {
+        return THEMES[theme];
+    }
+
     // в 3D колонки стоят дугой: крайние ниже средних
     private int lift(int column) {
         return deep ? (column == 0 || column == 3 ? 10 : 0) : 0;
@@ -201,6 +205,10 @@ public class ClickGui extends Screen {
             case 22 -> NewYear.blockOutline;
             case 23 -> NewYear.crosshair;
             case 24 -> NewYear.garland;
+            case 26 -> Visuals.hitColor;
+            case 27 -> Visuals.targetRing;
+            case 28 -> Extras.cps;
+            case 29 -> Extras.potions;
             default -> NewYear.notifications;
         };
     }
@@ -232,6 +240,10 @@ public class ClickGui extends Screen {
             case 22 -> NewYear.blockOutline = !NewYear.blockOutline;
             case 23 -> NewYear.crosshair = !NewYear.crosshair;
             case 24 -> NewYear.garland = !NewYear.garland;
+            case 26 -> Visuals.hitColor = !Visuals.hitColor;
+            case 27 -> Visuals.targetRing = !Visuals.targetRing;
+            case 28 -> Extras.cps = !Extras.cps;
+            case 29 -> Extras.potions = !Extras.potions;
             default -> NewYear.notifications = !NewYear.notifications;
         }
         // две шляпы сразу не надеть

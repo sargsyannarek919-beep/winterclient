@@ -7,6 +7,9 @@ import net.minecraft.entity.EquipmentSlot;
 
 public final class Extras {
     public static boolean armorHud, keystrokes, ping, arrayList = true;
+    public static boolean cps, potions;
+    private static final java.util.ArrayDeque<Long> clicks = new java.util.ArrayDeque<>();
+    private static boolean mouseDown;
 
     public static void render(DrawContext ctx, MinecraftClient mc) {
         int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
@@ -30,6 +33,25 @@ public final class Extras {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
             if (entry != null) {
                 ctx.drawTextWithShadow(mc.textRenderer, "Ping: " + entry.getLatency() + " ms", 4, 40, 0xFFFFFFFF);
+            }
+        }
+        if (cps) {
+            boolean down = mc.currentScreen == null && org.lwjgl.glfw.GLFW.glfwGetMouseButton(
+                    mc.getWindow().getHandle(), 0) == 1;
+            long now = System.currentTimeMillis();
+            if (down && !mouseDown) clicks.add(now);
+            mouseDown = down;
+            while (!clicks.isEmpty() && now - clicks.peek() > 1000) clicks.poll();
+            ctx.drawTextWithShadow(mc.textRenderer, "CPS: " + clicks.size(), 70, 16, 0xFFFFFFFF);
+        }
+        if (potions) {
+            int y = h / 2 - 30;
+            for (var e : mc.player.getStatusEffects()) {
+                String time = e.isInfinite() ? "∞" : e.getDuration() / 20 + "с";
+                var name = net.minecraft.text.Text.translatable(e.getTranslationKey())
+                        .append(" " + (e.getAmplifier() + 1) + " · " + time);
+                ctx.drawTextWithShadow(mc.textRenderer, name, 26, y, ClickGui.accent());
+                y += 11;
             }
         }
         if (armorHud) {
