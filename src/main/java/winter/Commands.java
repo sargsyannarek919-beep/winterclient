@@ -146,6 +146,16 @@ public final class Commands {
                 arrow + " " + (int) Math.hypot(dx, dz) + " м", ctx.getScaledWindowWidth() / 2, 8, 0xFF9FDCFF);
     }
 
+    static String bindOf(String module) {
+        return data.getProperty("bind." + module);
+    }
+
+    static void setBind(String module, String key) {
+        if (key == null) data.remove("bind." + module);
+        else data.setProperty("bind." + module, key);
+        save();
+    }
+
     private static String module(String s) {
         for (String n : ClickGui.NAMES) {
             if (n.equalsIgnoreCase(s)) return n;
