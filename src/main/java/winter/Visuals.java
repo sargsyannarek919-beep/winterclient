@@ -12,7 +12,9 @@ import net.minecraft.util.ActionResult;
 
 public final class Visuals {
     public static boolean targetHud = true, jumpCircle, chinaHat, trail, hitSnow, particles, killEffect, santaHat, halo;
-    public static boolean hitColor, targetRing;
+    public static boolean hitColor, targetRing, hitMarker, deathCoords, noRain;
+    private static long markerUntil;
+    private static boolean wasDead;
     private static int overlayColor = 0xB2FF0000; // ванильный красный
     private static LivingEntity lastHit;
     private static int lastHitAge;
@@ -25,6 +27,7 @@ public final class Visuals {
                 lastHit = living;
                 lastHitAge = age;
             }
+            if (world.isClient && entity instanceof LivingEntity) markerUntil = System.currentTimeMillis() + 250;
             if (world.isClient && hitSnow) {
                 for (int i = 0; i < 20; i++) {
                     world.addParticle(ParticleTypes.SNOWFLAKE,
@@ -41,6 +44,16 @@ public final class Visuals {
         age++;
         var p = mc.player;
         tickHitColor(mc);
+        if (noRain) {
+            mc.world.setRainGradient(0);
+            mc.world.setThunderGradient(0);
+        }
+        boolean dead = p.isDead();
+        if (deathCoords && dead && !wasDead) {
+            p.sendMessage(net.minecraft.text.Text.literal(
+                    "Место смерти: " + p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ()), false);
+        }
+        wasDead = dead;
         // кольцо крутится вокруг цели, только пока её видно
         if (targetRing && lastHit != null && lastHit.isAlive() && !lastHit.isInvisible() && p.canSee(lastHit)) {
             var dust = new DustParticleEffect(ClickGui.accent() & 0xFFFFFF, 0.8f);
@@ -110,6 +123,18 @@ public final class Visuals {
             mc.world.addParticle(ParticleTypes.END_ROD,
                     mc.player.getX() + cos * radius, y, mc.player.getZ() + sin * radius,
                     cos * speed, 0, sin * speed);
+        }
+    }
+
+    public static void renderHitMarker(DrawContext ctx) {
+        if (!hitMarker || System.currentTimeMillis() > markerUntil) return;
+        int cx = ctx.getScaledWindowWidth() / 2, cy = ctx.getScaledWindowHeight() / 2;
+        for (int d = 3; d <= 6; d++) {
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int sy = -1; sy <= 1; sy += 2) {
+                    ctx.fill(cx + sx * d, cy + sy * d, cx + sx * d + 1, cy + sy * d + 1, ClickGui.accent());
+                }
+            }
         }
     }
 

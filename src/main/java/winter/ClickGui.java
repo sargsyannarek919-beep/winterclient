@@ -17,7 +17,7 @@ public class ClickGui extends Screen {
             "ArmorHUD", "Keystrokes", "Ping", "ModuleList",
             "Zoom", "SmoothCamera", "ViewModel", "SwingAnimations",
             "KillEffect", "SantaHat", "Halo", "Fireworks", "NightSky", "BlockOutline",
-            "Crosshair", "Garland", "Notifications", "HitColor", "TargetRing", "CPS", "Potions"};
+            "Crosshair", "Garland", "Notifications", "HitColor", "TargetRing", "CPS", "Potions", "HitMarker", "DeathCoords", "NoRain"};
     // описания в том же порядке, что и NAMES
     private static final String[] INFO = {
             "Ночное зрение", "Бег без удержания клавиши", "Ник, FPS и координаты",
@@ -27,10 +27,11 @@ public class ClickGui extends Screen {
             "Положение предмета в руке", "Анимация взмаха", "Эффект после победы над целью", "Новогодняя шапка",
             "Нимб над головой", "Салюты в небе", "Праздничное ночное небо", "Подсветка блока", "Свой прицел",
             "Гирлянда на экране", "Сообщения о модулях", "Цвет вспышки урона", "3D-кольцо на видимой цели",
-            "Клики в секунду", "Активные эффекты и время"};
+            "Клики в секунду", "Активные эффекты и время",
+            "Метка у прицела при ударе", "Координаты смерти в чате", "Убирает дождь на вашем экране"};
     private static final String[] TITLES = {"Visuals", "World", "Player", "Interface"};
     private static final int[][] TABS = {
-            {4, 5, 18, 19, 6, 7, 17, 26, 27}, {0, 8, 20, 21, 22}, {1, 13, 14, 15, 16}, {2, 3, 9, 10, 11, 12, 23, 24, 25, 28, 29}};
+            {4, 5, 18, 19, 6, 7, 17, 26, 27, 30}, {0, 8, 20, 21, 22, 32}, {1, 13, 14, 15, 16}, {2, 3, 9, 10, 11, 12, 23, 24, 25, 28, 29, 31}};
     private static final String[] THEME_NAMES = {"Pink", "Blue", "Red", "Violet", "Toxis", "Turquoise"};
     private static final int[] THEMES = {0xFFF59AC4, 0xFF7D92FF, 0xFFFF6B73, 0xFFA98BFF, 0xFF6CF25A, 0xFF35E6C0};
     private static final int CARD = 56, GAP = 5;
@@ -321,6 +322,9 @@ public class ClickGui extends Screen {
             case 27 -> Visuals.targetRing;
             case 28 -> Extras.cps;
             case 29 -> Extras.potions;
+            case 30 -> Visuals.hitMarker;
+            case 31 -> Visuals.deathCoords;
+            case 32 -> Visuals.noRain;
             default -> NewYear.notifications;
         };
     }
@@ -356,6 +360,9 @@ public class ClickGui extends Screen {
             case 27 -> Visuals.targetRing = !Visuals.targetRing;
             case 28 -> Extras.cps = !Extras.cps;
             case 29 -> Extras.potions = !Extras.potions;
+            case 30 -> Visuals.hitMarker = !Visuals.hitMarker;
+            case 31 -> Visuals.deathCoords = !Visuals.deathCoords;
+            case 32 -> Visuals.noRain = !Visuals.noRain;
             default -> NewYear.notifications = !NewYear.notifications;
         }
         // две шляпы сразу не надеть

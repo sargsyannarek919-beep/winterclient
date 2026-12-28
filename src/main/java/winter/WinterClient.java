@@ -57,6 +57,7 @@ public class WinterClient implements ClientModInitializer {
                 Hud.end(ctx);
             }
             if (mc.player != null && !mc.options.hudHidden) {
+                Visuals.renderHitMarker(ctx);
                 Extras.render(ctx, mc);
                 Commands.renderGps(ctx, mc);
                 NewYear.renderHud(ctx, mc);
