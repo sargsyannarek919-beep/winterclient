@@ -50,17 +50,24 @@ public class WinterClient implements ClientModInitializer {
 
         HudRenderCallback.EVENT.register((ctx, tick) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.player != null && !mc.options.hudHidden) Visuals.renderTargetHud(ctx, mc);
+            if (mc.player != null && !mc.options.hudHidden) {
+                Hud.begin(ctx, Hud.TARGET);
+                if (mc.currentScreen == null || mc.currentScreen instanceof HudEditor) Visuals.renderTargetHud(ctx, mc);
+                Hud.end(ctx);
+            }
             if (mc.player != null && !mc.options.hudHidden) {
                 Extras.render(ctx, mc);
                 Commands.renderGps(ctx, mc);
                 NewYear.renderHud(ctx, mc);
             }
             if (!hud || mc.player == null || mc.options.hudHidden) return;
+            Hud.begin(ctx, Hud.INFO);
             NewYear.watermark(ctx, mc, 4, 8);
             ctx.drawTextWithShadow(mc.textRenderer, "FPS: " + mc.getCurrentFps(), 4, 16, 0xFFFFFFFF);
             ctx.drawTextWithShadow(mc.textRenderer, String.format("XYZ: %.0f %.0f %.0f",
                     mc.player.getX(), mc.player.getY(), mc.player.getZ()), 4, 28, 0xFFFFFFFF);
+            Extras.renderInfo(ctx, mc);
+            Hud.end(ctx);
         });
     }
 

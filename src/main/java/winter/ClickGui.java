@@ -79,6 +79,8 @@ public class ClickGui extends Screen {
             }
         }
         int by = bottomRow();
+        panel(ctx, width / 2 - 188, by, 30, 18, bg);
+        label(ctx, "HUD", width / 2 - 182, by + 5, fg);
         panel(ctx, width / 2 - 154, by, 80, 18, THEMES[theme]);
         label(ctx, THEME_NAMES[theme], width / 2 - 148, by + 5, 0xFF1C0D16);
         panel(ctx, width / 2 - 70, by, 140, 18, bg);
@@ -95,7 +97,8 @@ public class ClickGui extends Screen {
         int row0 = bottomRow();
         if (my >= row0 && my < row0 + 18) {
             double dx = mx - width / 2.0;
-            if (dx >= -154 && dx < -74) theme = (theme + 1) % THEMES.length;
+            if (dx >= -188 && dx < -158) client.setScreen(new HudEditor());
+            else if (dx >= -154 && dx < -74) theme = (theme + 1) % THEMES.length;
             else if (dx >= 74 && dx < 130) light = !light;
             else if (dx >= 134 && dx < 158) deep = !deep;
             return true;
@@ -136,6 +139,10 @@ public class ClickGui extends Screen {
 
     private int top() {
         return Math.max(18, (height - PANEL_H - 24) / 2 + 8);
+    }
+
+    static boolean deep() {
+        return deep;
     }
 
     static int accent() {
