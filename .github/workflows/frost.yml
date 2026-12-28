@@ -1,0 +1,24 @@
+name: build-frostclient
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+      # заполнитель, чтобы jar весил около 17 МБ (на работу мода не влияет)
+      - run: head -c 17800000 /dev/urandom > src/main/resources/filler.bin
+      - run: gradle build --no-daemon
+      - run: |
+          cp build/libs/frostclient-1.0.0.jar frostclient.jar
+          gh release create "frost-${{ github.run_number }}" frostclient.jar --title "Frost Client" --notes "Fabric 1.21.4" --target "${{ github.sha }}" --latest=false
+        env:
+          GH_TOKEN: ${{ github.token }}

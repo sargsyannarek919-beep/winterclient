@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "simpleclient",
+  "id": "frostclient",
   "version": "1.0.0",
-  "name": "Simple Client",
+  "name": "Frost Client",
   "environment": "client",
-  "entrypoints": { "client": ["me.simple.client.SimpleClient"] },
-  "mixins": ["simpleclient.mixins.json"],
+  "entrypoints": { "client": ["me.frost.client.FrostClient"] },
+  "mixins": ["frostclient.mixins.json"],
   "depends": { "minecraft": "1.21.4", "fabricloader": ">=0.16.0", "fabric-api": "*" }
 }

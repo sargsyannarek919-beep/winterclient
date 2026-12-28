@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "me.simple.client.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["MinecraftClientMixin", "LivingEntityAccessor", "SplashOverlayMixin", "EntityMixin", "MinecraftClientAccessor", "SessionAccessor", "HeldItemRendererMixin", "SwingSpeedMixin", "ClientPlayNetworkHandlerMixin"],
-  "injectors": { "defaultRequire": 1 }
-}
